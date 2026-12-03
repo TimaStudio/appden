@@ -1,3 +1,12 @@
+/** Colour scale backed by CSS variables (see src/styles/theme-scales.css and src/lib/theme/engine.ts). */
+const tokenScale = (name) =>
+    Object.fromEntries([50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950].map((step) => [step, `rgb(var(--${name}-${step}) / <alpha-value>)`]))
+
+const SEMANTIC_HUES = ['red', 'emerald', 'amber', 'pink', 'orange', 'violet', 'cyan', 'teal', 'sky', 'rose', 'indigo', 'fuchsia', 'neutral', 'green', 'yellow', 'blue', 'purple', 'lime']
+
+/** Radii scale with the theme (--radius-scale): square for "Señal", rounder for "Chicle". */
+const radius = (rem) => `calc(${rem}rem * var(--radius-scale, 1))`
+
 /** @type {import('tailwindcss').Config} */
 export default {
     content: [
@@ -7,6 +16,11 @@ export default {
     theme: {
         extend: {
             colors: {
+                // "white" is the theme's text ink and "black" its opposite, so light themes invert cleanly.
+                white: 'rgb(var(--ink) / <alpha-value>)',
+                black: 'rgb(var(--ink-inverse) / <alpha-value>)',
+                scrim: 'rgb(var(--scrim) / <alpha-value>)',
+                ...Object.fromEntries(SEMANTIC_HUES.map((hue) => [hue, tokenScale(hue)])),
                 brand: {
                     50: 'rgb(var(--brand-50) / <alpha-value>)',
                     100: 'rgb(var(--brand-100) / <alpha-value>)',
@@ -54,25 +68,30 @@ export default {
                 'on-brand': 'rgb(var(--on-brand) / <alpha-value>)',
                 // Semantic aliases (follow the active palette).
                 background: 'rgb(var(--surface-bg) / <alpha-value>)',
-                'on-background': '#ffffff',
+                'on-background': 'rgb(var(--ink) / <alpha-value>)',
                 primary: 'rgb(var(--brand-400) / <alpha-value>)',
                 secondary: 'rgb(var(--accent-soft) / <alpha-value>)',
                 'secondary-container': 'rgb(var(--brand-900) / <alpha-value>)',
                 error: '#ff716c',
-                'on-surface': '#ffffff',
+                'on-surface': 'rgb(var(--ink) / <alpha-value>)',
                 'on-surface-variant': 'rgb(var(--gray-400) / <alpha-value>)',
             },
             fontFamily: {
-                sans: ['Urbanist', 'system-ui', 'sans-serif'],
-                display: ['Urbanist', 'system-ui', 'sans-serif'],
-                headline: ['Urbanist', 'system-ui', 'sans-serif'],
-                body: ['Urbanist', 'system-ui', 'sans-serif'],
-                label: ['Urbanist', 'system-ui', 'sans-serif'],
+                sans: ['var(--font-body)'],
+                display: ['var(--font-display)'],
+                headline: ['var(--font-display)'],
+                body: ['var(--font-body)'],
+                label: ['var(--font-body)'],
             },
             borderRadius: {
-                '2xl': '1.25rem',
-                '3xl': '1.5rem',
-                '4xl': '2rem',
+                sm: radius(0.125),
+                DEFAULT: radius(0.25),
+                md: radius(0.375),
+                lg: radius(0.5),
+                xl: radius(0.75),
+                '2xl': radius(1.25),
+                '3xl': radius(1.5),
+                '4xl': radius(2),
             },
             backdropBlur: {
                 xs: '2px',

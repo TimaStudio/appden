@@ -86,13 +86,13 @@ export const ProgressBar: React.FC<ProgressBarProps> = ({
         >
             <div
                 className={cn(
-                    'relative w-full overflow-hidden rounded-full bg-white/15 transition-[height] duration-150',
+                    'progress-track relative w-full overflow-hidden rounded-full bg-white/15 transition-[height] duration-150',
                     dragging ? 'h-2' : inline ? 'h-1 group-hover:h-1.5' : 'h-1'
                 )}
             >
                 <div className="absolute inset-y-0 left-0 bg-white/20" style={{ width: `${buffered * 100}%` }} />
                 <div
-                    className={cn('absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-brand-400 to-brand-300 transition-colors')}
+                    className="progress-value absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-brand-400 to-brand-300 transition-colors"
                     style={{ width: `${ratio * 100}%` }}
                 />
             </div>

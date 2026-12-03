@@ -37,7 +37,7 @@ export const AppSplash: React.FC = () => (
     <div className="grid min-h-dvh place-items-center bg-background" role="status" aria-label="Cargando">
         <AmbientBackground className="fixed" />
         <div className="relative flex flex-col items-center gap-5">
-            <BrandMark className="h-14 w-14" spin />
+            <BrandMark className="h-14 w-14" animated />
             <span className="font-headline text-sm font-extrabold uppercase tracking-[0.3em] text-white/80">The Appden</span>
             <span className="skeleton-shimmer h-1 w-24 rounded-full" />
         </div>

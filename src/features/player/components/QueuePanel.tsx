@@ -98,7 +98,7 @@ const QueueRow: React.FC<{
             dragControls={controls}
             onDragEnd={onDragEnd}
             className="flex items-center gap-2 rounded-2xl bg-surface-600 py-1.5 pl-1 pr-1"
-            whileDrag={{ scale: 1.02, boxShadow: '0 12px 30px rgba(0,0,0,0.45)', backgroundColor: '#222226' }}
+            whileDrag={{ scale: 1.02, boxShadow: '0 12px 30px rgba(0,0,0,0.45)', backgroundColor: 'rgb(var(--surface-500))' }}
         >
             <button
                 type="button"

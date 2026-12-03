@@ -159,7 +159,7 @@ export const FullPlayer: React.FC = () => {
                                             src={currentSong.cover_url}
                                             alt={currentSong.title}
                                             seed={currentSong.id}
-                                            className="h-full w-full rounded-[1.75rem] shadow-[0_30px_80px_rgba(0,0,0,0.55)]"
+                                            className="player-cover h-full w-full rounded-[1.75rem] shadow-[0_30px_80px_rgba(0,0,0,0.55)]"
                                             iconClassName="h-16 w-16"
                                         />
                                     </motion.div>
@@ -168,7 +168,7 @@ export const FullPlayer: React.FC = () => {
 
                             <div className="shrink-0">
                                 <div onPointerDown={(event) => dragControls.start(event)} className="flex touch-none items-end gap-3">
-                                    <div className="min-w-0 flex-1">
+                                    <div key={currentSong.id} className="lcd lcd-full min-w-0 flex-1">
                                         <h2 className="truncate font-headline text-2xl font-extrabold tracking-tight text-white md:text-4xl">
                                             {currentSong.title}
                                         </h2>

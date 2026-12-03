@@ -31,7 +31,7 @@ import { profileSchema, validateAvatarFile, type ProfileFormData } from '@lib/va
 import { clearSignedUrlCache } from '@lib/firebase/client'
 import { useToast } from '@components/ui/Toast'
 import { ConfirmDialog } from '@components/ui/ConfirmDialog'
-import { PalettePicker } from '@components/ui/PalettePicker'
+import { ThemeStudio } from '@components/theme/ThemeStudio'
 import { ProfileHero } from '@components/profile/ProfileHero'
 import { useMusicLibrary } from '@features/music/hooks/useMusicLibrary'
 import { getArtistSongs } from '@features/music/utils/library'
@@ -243,8 +243,8 @@ const ProfilePage: React.FC = () => {
             <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarChange} />
 
             <section>
-                <h2 className="mb-2 px-1 text-xs font-bold uppercase tracking-[0.16em] text-gray-500">Apariencia</h2>
-                <PalettePicker />
+                <h2 className="mb-2 px-1 text-xs font-bold uppercase tracking-[0.16em] text-gray-500">Tema</h2>
+                <ThemeStudio />
             </section>
 
             {sections.map((section) => {

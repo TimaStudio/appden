@@ -28,7 +28,7 @@ export const ChangelogTimeline: React.FC<ChangelogTimelineProps> = ({ entries, i
         <div className="space-y-8">
             {entries.map((item, index) => {
                 const isLatest = index === 0
-                const toneClass = isLatest ? 'bg-[#131313]' : 'surface-lowest'
+                const toneClass = isLatest ? 'bg-surface-900' : 'surface-lowest'
 
                 return (
                     <article key={item.id} className={`card ${toneClass} relative overflow-hidden p-8`}>

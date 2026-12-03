@@ -1,23 +1,4 @@
-﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
-  <title>The Appden</title>
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#26130b"/>
-      <stop offset="100%" stop-color="#0c0705"/>
-    </linearGradient>
-    <radialGradient id="glow" cx="50%" cy="46%" r="52%">
-      <stop offset="0%" stop-color="#ff5a16" stop-opacity="0.42"/>
-      <stop offset="100%" stop-color="#ff5a16" stop-opacity="0"/>
-    </radialGradient>
-    <linearGradient id="mark" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#ff9f75"/>
-      <stop offset="100%" stop-color="#ff5a16"/>
-    </linearGradient>
-  </defs>
-  <rect width="512" height="512" rx="0" fill="url(#bg)"/>
-  <rect width="512" height="512" rx="0" fill="url(#glow)"/>
-  <g fill="none" stroke="url(#mark)" stroke-width="24" stroke-linecap="round">
-    <circle cx="256" cy="256" r="150"/>
-    <path d="M167 256h178M256 167v178M193 193l126 126M319 193 193 319"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <path fill="#000" d="M104 244A152 152 0 0 1 408 244V404Q408 424 388 424H332Q316 424 316 408V262A60 60 0 0 0 196 262V408Q196 424 180 424H124Q104 424 104 404Z"/>
+  <path fill="#000" stroke="#000" stroke-width="22" stroke-linejoin="round" d="M230 304L230 384L292 344Z"/>
 </svg>

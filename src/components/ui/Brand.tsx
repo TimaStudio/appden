@@ -1,18 +1,24 @@
 import React from 'react'
 import { cn } from '@lib/utils'
 
-/** Kreivo-style mark: a ring crossed by four spokes. Inherits the palette accent. */
-export const BrandMark: React.FC<{ className?: string; spin?: boolean }> = ({ className, spin = false }) => (
-    <svg viewBox="0 0 36 36" fill="none" aria-hidden="true" className={cn('h-9 w-9 text-brand-500', className)}>
-        <g className={cn('origin-center', spin && 'animate-spin-slow')} style={{ transformBox: 'fill-box' }}>
-            <circle cx="18" cy="18" r="16" stroke="currentColor" strokeWidth="2.2" />
-            <path
-                d="M8.5 18h19M18 8.5v19M11.3 11.3l13.4 13.4M24.7 11.3 11.3 24.7"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-            />
-        </g>
+/**
+ * The Appden mark: the doorway of a den with the play light glowing inside.
+ * Frame = secondary colour, light = accent, so it follows the active theme.
+ */
+export const BrandMark: React.FC<{ className?: string; animated?: boolean }> = ({ className, animated = false }) => (
+    <svg viewBox="0 0 512 512" fill="none" aria-hidden="true" className={cn('h-9 w-9 text-accent-soft', className)}>
+        <path
+            d="M104 244A152 152 0 0 1 408 244V404Q408 424 388 424H332Q316 424 316 408V262A60 60 0 0 0 196 262V408Q196 424 180 424H124Q104 424 104 404Z"
+            fill="currentColor"
+        />
+        <path
+            d="M230 304L230 384L292 344Z"
+            className={cn('brand-light text-brand-400', animated && 'brand-light-pulse')}
+            fill="currentColor"
+            stroke="currentColor"
+            strokeWidth="22"
+            strokeLinejoin="round"
+        />
     </svg>
 )
 
@@ -20,7 +26,7 @@ export const BrandMark: React.FC<{ className?: string; spin?: boolean }> = ({ cl
 export const BrandLockup: React.FC<{ className?: string; markClassName?: string }> = ({ className, markClassName }) => (
     <span className={cn('inline-flex items-center gap-2.5', className)}>
         <BrandMark className={cn('h-8 w-8', markClassName)} />
-        <span className="font-headline text-[1.05rem] font-extrabold uppercase tracking-[0.08em] text-white">
+        <span className="brand-wordmark font-headline text-[1.15rem] font-extrabold tracking-[-0.01em] text-white">
             The Appden
         </span>
     </span>

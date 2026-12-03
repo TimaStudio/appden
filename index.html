@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0f0a08" />
+    <meta name="theme-color" content="#0b0e1a" />
     <meta name="description" content="The Appden - Tu espacio privado con amigos" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -12,6 +12,19 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="preload" href="/fonts/Urbanist-Variable.woff2" as="font" type="font/woff2" crossorigin />
     <title>The Appden</title>
+    <script>
+      // Paint the saved theme's background (and iOS status bar style) before the app loads.
+      try {
+        var boot = JSON.parse(localStorage.getItem('appden:theme-boot') || 'null')
+        if (boot && /^#[0-9a-f]{6}$/i.test(boot.bg)) {
+          document.documentElement.style.backgroundColor = boot.bg
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', boot.bg)
+          if (boot.mode === 'light') {
+            document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').setAttribute('content', 'default')
+          }
+        }
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

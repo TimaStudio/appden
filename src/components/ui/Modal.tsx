@@ -101,7 +101,7 @@ export const Modal: React.FC<ModalProps> = ({
                     <button
                         type="button"
                         tabIndex={-1}
-                        className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+                        className="absolute inset-0 bg-scrim/70 backdrop-blur-sm"
                         onClick={onClose}
                         aria-label="Cerrar"
                     />

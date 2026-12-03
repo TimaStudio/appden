@@ -15,7 +15,7 @@ export const AuthShell: React.FC<AuthShellProps> = ({ title, subtitle, children,
 
         <div className="relative mx-auto flex w-full max-w-md flex-1 flex-col justify-center">
             <div className="reveal mb-7 text-center">
-                <BrandMark className="mx-auto h-16 w-16 drop-shadow-[0_0_24px_rgb(var(--brand-500)/0.6)]" spin />
+                <BrandMark className="mx-auto h-16 w-16 drop-shadow-[0_0_24px_rgb(var(--brand-500)/0.45)]" animated />
                 <p className="mt-4 font-headline text-sm font-extrabold uppercase tracking-[0.34em] text-white/85">The Appden</p>
                 <h1 className="text-balance mt-6 font-headline text-[2rem] font-extrabold leading-tight tracking-tight text-white">{title}</h1>
                 {subtitle ? <p className="mx-auto mt-2 max-w-xs text-[15px] text-gray-400">{subtitle}</p> : null}

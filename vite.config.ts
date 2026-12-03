@@ -14,8 +14,8 @@ export default defineConfig({
                 name: 'The Appden',
                 short_name: 'Appden',
                 description: 'Tu espacio privado con amigos: musica, deudas y mas.',
-                theme_color: '#0f0a08',
-                background_color: '#0f0a08',
+                theme_color: '#0b0e1a',
+                background_color: '#0b0e1a',
                 display: 'standalone',
                 orientation: 'portrait',
                 scope: '/',
@@ -59,6 +59,16 @@ export default defineConfig({
                             expiration: { maxEntries: 300, maxAgeSeconds: 60 * 60 * 24 * 30 },
                             cacheableResponse: { statuses: [0, 200] },
                             matchOptions: { ignoreSearch: true },
+                        },
+                    },
+                    {
+                        // Theme fonts (Google Fonts): stylesheet and font files, kept for offline use.
+                        urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\/.*/i,
+                        handler: 'CacheFirst',
+                        options: {
+                            cacheName: 'appden-theme-fonts',
+                            expiration: { maxEntries: 40, maxAgeSeconds: 60 * 60 * 24 * 365 },
+                            cacheableResponse: { statuses: [0, 200] },
                         },
                     },
                     {

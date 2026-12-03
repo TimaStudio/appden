@@ -13,7 +13,7 @@ const SessionSplash: React.FC = () => (
     <div className="relative grid min-h-dvh place-items-center bg-background" role="status" aria-label="Cargando sesión">
         <AmbientBackground className="fixed" />
         <div className="relative flex flex-col items-center gap-5">
-            <BrandMark className="h-14 w-14" spin />
+            <BrandMark className="h-14 w-14" animated />
             <span className="font-headline text-sm font-extrabold uppercase tracking-[0.3em] text-white/80">The Appden</span>
         </div>
     </div>

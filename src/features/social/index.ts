@@ -1,5 +1,0 @@
-export { SongSocialPanel } from '@features/social/components/SongSocialPanel'
-export { songSocialService } from '@features/social/services/social.service'
-export { groupActivityService } from '@features/social/services/activity-feed.service'
-export { groupInvitationsService } from '@features/social/services/group-invitations.service'
-export { friendsService } from '@services/friends.service'

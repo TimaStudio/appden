@@ -97,6 +97,10 @@ For multi-dev collaboration, read:
 - `docs/GITHUB_SETUP.md`
 - `docs/ONBOARDING.md`
 - `docs/PROJECT_STRUCTURE.md`
+- `docs/QUICK_START.md` (arrancar en local)
+- `docs/PROJECT_STATUS.md` (estado actual)
+- `docs/IDEAS.md` (ideas de producto pendientes)
+- `docs/THEMES.md` (sistema de temas y cómo añadir uno)
 
 ## 🗄️ Data Model (Firestore)
 

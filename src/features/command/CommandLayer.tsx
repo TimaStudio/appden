@@ -29,7 +29,7 @@ import { useAdvancedPlayerStore } from '@features/player/player.store'
 import { useActiveGroup } from '@hooks/useActiveGroup'
 import { useIsAppAdmin } from '@hooks/useIsAppAdmin'
 import { ROUTES } from '@lib/constants'
-import { PALETTES, setPalette } from '@lib/palette'
+import { THEME_PRESETS, selectPreset } from '@lib/theme/engine'
 import type { Song } from '@/types'
 
 type CommandItem = {
@@ -204,8 +204,8 @@ const CommandPalette: React.FC<{ onClose: () => void }> = ({ onClose }) => {
             )
         }
         actions.push(make('Acciones', 'act:keys', 'Atajos de teclado', Keyboard, () => useCommandStore.getState().setShortcutsOpen(true), 'shortcuts teclas ayuda'))
-        for (const palette of PALETTES) {
-            actions.push(make('Acciones', `act:palette:${palette.id}`, `Paleta ${palette.label}`, Palette, () => setPalette(palette.id), 'tema color apariencia'))
+        for (const theme of THEME_PRESETS) {
+            actions.push(make('Acciones', `act:theme:${theme.id}`, `Tema ${theme.label}`, Palette, () => selectPreset(theme.id), 'tema color apariencia paleta'))
         }
 
         return [...places, ...actions]
@@ -215,7 +215,7 @@ const CommandPalette: React.FC<{ onClose: () => void }> = ({ onClose }) => {
         const normalized = normalizeName(deferredQuery)
         if (!normalized) {
             const mainPlaces = staticItems.filter((item) => item.group === 'Ir a').slice(0, 6)
-            const actions = staticItems.filter((item) => item.group === 'Acciones' && !item.id.startsWith('act:palette'))
+            const actions = staticItems.filter((item) => item.group === 'Acciones' && !item.id.startsWith('act:theme'))
             return [...songItems.slice(0, 5).map((item) => ({ ...item, group: 'Recién subidas' })), ...actions, ...mainPlaces]
         }
 
@@ -301,7 +301,7 @@ const CommandPalette: React.FC<{ onClose: () => void }> = ({ onClose }) => {
             transition={{ duration: 0.14 }}
             onKeyDown={handleKeyDown}
         >
-            <button type="button" tabIndex={-1} className="absolute inset-0 bg-black/65 backdrop-blur-sm" onClick={onClose} aria-label="Cerrar búsqueda" />
+            <button type="button" tabIndex={-1} className="absolute inset-0 bg-scrim/65 backdrop-blur-sm" onClick={onClose} aria-label="Cerrar búsqueda" />
 
             <motion.div
                 role="dialog"

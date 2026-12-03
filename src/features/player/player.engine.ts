@@ -33,6 +33,7 @@ export class AdvancedPlayerEngine {
     /** True while the silent unlock clip owns the element; its events must not reach the store. */
     private unlocking = false
     private playToken = 0
+    private mediaHandlers: MediaSessionHandlers | null = null
 
     constructor() {
         this.audio = typeof Audio !== 'undefined' ? new Audio() : ({} as HTMLAudioElement)
@@ -61,6 +62,9 @@ export class AdvancedPlayerEngine {
         }
         window.addEventListener('pointerdown', unlock, true)
         window.addEventListener('keydown', unlock, true)
+
+        // iOS drops custom handlers when the page goes to the background: re-apply on return.
+        document.addEventListener('visibilitychange', this.applyMediaSessionHandlers)
 
         this.initialized = true
     }
@@ -133,9 +137,19 @@ export class AdvancedPlayerEngine {
         }
     }
 
-    /** Wires lock-screen / headset controls through the Media Session API. */
+    /**
+     * Wires lock-screen / Control Center / headset controls through the Media Session API.
+     * WebKit on iOS only honours handlers registered while media is actually playing,
+     * so they are re-applied on every 'playing' event, track change and visibility change.
+     */
     bindMediaSession(handlers: MediaSessionHandlers): void {
-        if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return
+        this.mediaHandlers = handlers
+        this.applyMediaSessionHandlers()
+    }
+
+    private readonly applyMediaSessionHandlers = () => {
+        const handlers = this.mediaHandlers
+        if (!handlers || typeof navigator === 'undefined' || !('mediaSession' in navigator)) return
         const session = navigator.mediaSession
         const set = (action: MediaSessionAction, handler: MediaSessionActionHandler | null) => {
             try {
@@ -144,17 +158,17 @@ export class AdvancedPlayerEngine {
                 // Unsupported action on this browser.
             }
         }
+        // iOS shows "±10 s" instead of previous/next track whenever seek handlers exist:
+        // clear them first so the Control Center and lock screen show track skipping.
+        set('seekbackward', null)
+        set('seekforward', null)
         set('play', () => handlers.play())
         set('pause', () => handlers.pause())
-        set('nexttrack', () => handlers.next())
         set('previoustrack', () => handlers.previous())
+        set('nexttrack', () => handlers.next())
         set('seekto', (details) => {
             if (typeof details.seekTime === 'number') this.seek(details.seekTime)
         })
-        // iOS shows "±10 s" instead of previous/next track whenever seek handlers exist:
-        // clear them so the Control Center and lock screen show track skipping.
-        set('seekbackward', null)
-        set('seekforward', null)
     }
 
     destroy(): void {
@@ -166,6 +180,7 @@ export class AdvancedPlayerEngine {
         this.audio.removeEventListener('pause', this.handlePause)
         this.audio.removeEventListener('ended', this.handleEnded)
         this.audio.removeEventListener('error', this.handleError)
+        document.removeEventListener('visibilitychange', this.applyMediaSessionHandlers)
         this.currentSong = null
         this.initialized = false
     }
@@ -243,6 +258,7 @@ export class AdvancedPlayerEngine {
         } catch {
             // Ignore metadata errors (e.g. invalid artwork URL).
         }
+        this.applyMediaSessionHandlers()
     }
 
     private readonly emitMetrics = () => {
@@ -260,10 +276,11 @@ export class AdvancedPlayerEngine {
         }
     }
 
-    private readonly handlePlay = () => {
+    private readonly handlePlay = (event?: Event) => {
         if (this.unlocking) return
         this.callbacks.onPlaybackState?.(true)
         if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing'
+        if (event?.type === 'playing') this.applyMediaSessionHandlers()
     }
 
     private readonly handlePause = () => {

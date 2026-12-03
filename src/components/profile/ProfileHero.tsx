@@ -72,7 +72,7 @@ export const ProfileHero: React.FC<ProfileHeroProps> = ({
                     }}
                 />
                 <div className="absolute -right-6 -top-8 h-44 w-44 animate-aurora-a rounded-full bg-white/10 blur-3xl" />
-                <BrandMark className="absolute -bottom-10 right-3 h-40 w-40 text-white/[0.09]" />
+                <BrandMark className="brand-mono absolute -bottom-10 right-3 h-40 w-40 text-white/[0.09]" />
             </div>
 
             <div className="relative px-5 pb-6 sm:px-8 sm:pb-8">

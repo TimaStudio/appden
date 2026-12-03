@@ -5,7 +5,7 @@ Snapshot date: 2026-04-07
 ## Root
 
 - `README.md`: general project documentation
-- `QUICK_START.md`: quick setup
+- `docs/QUICK_START.md`: quick setup
 - `CONTRIBUTING.md`: contribution rules
 - `docs/*`: branching, onboarding, launch, GitHub setup
 - QA docs:

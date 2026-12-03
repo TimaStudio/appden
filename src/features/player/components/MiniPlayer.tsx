@@ -69,7 +69,7 @@ const PhoneMiniPlayer: React.FC = () => {
             className="fixed inset-x-0 bottom-[calc(var(--dock-h)+0.375rem)] z-[70] px-2 safe-left safe-right"
         >
             <div
-                className="relative mx-auto h-16 w-full max-w-xl overflow-hidden rounded-2xl border border-white/10 shadow-[0_16px_50px_rgba(0,0,0,0.55)] backdrop-blur-2xl"
+                className="mini-player relative mx-auto h-16 w-full max-w-xl overflow-hidden rounded-2xl border border-white/10 shadow-[0_16px_50px_rgba(0,0,0,0.55)] backdrop-blur-2xl"
                 style={{
                     background: tint
                         ? `linear-gradient(90deg, color-mix(in srgb, ${tint} 38%, rgb(var(--surface-800))) 0%, rgb(var(--surface-700) / 0.96) 100%)`
@@ -89,7 +89,7 @@ const PhoneMiniPlayer: React.FC = () => {
                         aria-label={`Abrir reproductor: ${currentSong.title}`}
                     >
                         <Cover src={currentSong.cover_url} alt="" seed={currentSong.id} className="h-12 w-12 rounded-xl" iconClassName="h-4 w-4" />
-                        <span className="min-w-0 flex-1">
+                        <span key={currentSong.id} className="lcd min-w-0 flex-1">
                             <span className="block truncate text-sm font-semibold text-white">{currentSong.title}</span>
                             <span className="block truncate text-xs text-white/60">{currentSong.artist_name}</span>
                         </span>
@@ -201,7 +201,7 @@ const PlayerBar: React.FC = () => {
                                 <Maximize2 className="h-4 w-4 text-white" />
                             </span>
                         </button>
-                        <div className="min-w-0">
+                        <div key={currentSong.id} className="lcd min-w-0">
                             <button
                                 type="button"
                                 onClick={() => navigate(ROUTES.SONG(currentSong.id))}
@@ -241,7 +241,7 @@ const PlayerBar: React.FC = () => {
                             <button
                                 type="button"
                                 onClick={() => void togglePlayPause()}
-                                className="grid h-10 w-10 place-items-center rounded-full bg-gradient-to-br from-brand-300 to-brand-500 text-on-brand shadow-glow-brand transition-transform duration-150 hover:scale-105 active:scale-95"
+                                className="player-play grid h-10 w-10 place-items-center rounded-full bg-gradient-to-br from-brand-300 to-brand-500 text-on-brand shadow-glow-brand transition-transform duration-150 hover:scale-105 active:scale-95"
                                 aria-label={isPlaying ? 'Pausar' : 'Reproducir'}
                             >
                                 <PlayPauseIcon playing={isPlaying} className="h-[18px] w-[18px]" />
@@ -353,7 +353,7 @@ const QueueDrawer: React.FC<{ open: boolean; onClose: () => void }> = ({ open, o
                     exit={{ opacity: 0, x: 40 }}
                     transition={{ type: 'spring', stiffness: 420, damping: 38 }}
                     aria-label="Cola de reproducción"
-                    className="fixed bottom-[calc(var(--dock-h)+var(--mini-h)+0.75rem)] right-3 top-[calc(var(--header-h)+0.25rem)] z-[75] flex w-[23rem] max-w-[calc(100vw-var(--sidebar-w)-1.5rem)] flex-col overflow-hidden rounded-[1.5rem] border border-white/10 bg-[#141417]/95 shadow-[0_30px_80px_rgba(0,0,0,0.55)] backdrop-blur-2xl"
+                    className="fixed bottom-[calc(var(--dock-h)+var(--mini-h)+0.75rem)] right-3 top-[calc(var(--header-h)+0.25rem)] z-[75] flex w-[23rem] max-w-[calc(100vw-var(--sidebar-w)-1.5rem)] flex-col overflow-hidden rounded-[1.5rem] border border-white/10 bg-surface-600/95 shadow-[0_30px_80px_rgba(0,0,0,0.55)] backdrop-blur-2xl"
                 >
                     <div className="flex shrink-0 items-center justify-between gap-3 px-5 pb-2 pt-4">
                         <div className="min-w-0">

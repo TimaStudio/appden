@@ -47,19 +47,19 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
                     {isShuffle ? <span className="absolute bottom-1 h-1 w-1 rounded-full bg-brand-300" /> : null}
                 </button>
 
-                <button onClick={onPrevious} className="icon-btn h-14 w-14 text-white" aria-label="Anterior">
+                <button onClick={onPrevious} className="player-skip icon-btn h-14 w-14 text-white" aria-label="Anterior">
                     <SkipBack className="h-7 w-7 fill-current" />
                 </button>
 
                 <button
                     onClick={onPlayPause}
-                    className="grid h-[4.5rem] w-[4.5rem] place-items-center rounded-full bg-gradient-to-br from-brand-300 to-brand-500 text-on-brand shadow-[0_16px_44px_rgb(var(--brand-500)/0.45)] transition-transform active:scale-95"
+                    className="player-play grid h-[4.5rem] w-[4.5rem] place-items-center rounded-full bg-gradient-to-br from-brand-300 to-brand-500 text-on-brand shadow-[0_16px_44px_rgb(var(--brand-500)/0.45)] transition-transform active:scale-95"
                     aria-label={isPlaying ? 'Pausar' : 'Reproducir'}
                 >
                     <PlayPauseIcon playing={isPlaying} className="h-8 w-8" />
                 </button>
 
-                <button onClick={onNext} className="icon-btn h-14 w-14 text-white" aria-label="Siguiente">
+                <button onClick={onNext} className="player-skip icon-btn h-14 w-14 text-white" aria-label="Siguiente">
                     <SkipForward className="h-7 w-7 fill-current" />
                 </button>
 

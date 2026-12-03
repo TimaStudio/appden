@@ -344,7 +344,7 @@ const RailContent: React.FC<{ canExpand: boolean }> = ({ canExpand }) => {
                         transition={{ duration: 0.16, ease: 'easeOut' }}
                         onMouseEnter={cancelClose}
                         onMouseLeave={scheduleClose}
-                        className="fixed z-[130] w-56 rounded-2xl border border-white/10 bg-[#18181c]/95 p-1.5 shadow-[0_24px_60px_rgba(0,0,0,0.55)] backdrop-blur-xl"
+                        className="fixed z-[130] w-56 rounded-2xl border border-white/10 bg-surface-600/95 p-1.5 shadow-[0_24px_60px_rgba(0,0,0,0.55)] backdrop-blur-xl"
                         style={{ top: flyout.top, left: 'calc(var(--sidebar-w) + 0.5rem)' }}
                     >
                         <p className="px-2.5 pb-1 pt-1.5 text-[10.5px] font-semibold uppercase tracking-[0.18em]" style={{ color: flyout.section.accent }}>
