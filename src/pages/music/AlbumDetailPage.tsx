@@ -72,6 +72,7 @@ const AlbumDetailPage: React.FC = () => {
                     src={album.coverUrl}
                     alt={album.title}
                     seed={album.coverSeed}
+                    sizes="224px"
                     className="aspect-square w-56 rounded-3xl shadow-[0_24px_70px_rgba(0,0,0,0.5)] md:w-52"
                     iconClassName="h-12 w-12"
                 />

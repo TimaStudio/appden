@@ -3,7 +3,7 @@ import {
     doc,
     documentId,
     getDoc,
-    getDocs,
+    getDocsFromServer,
     query,
     where,
     writeBatch,
@@ -29,8 +29,13 @@ export async function getById<T>(collectionName: string, id: string): Promise<T 
     return snapData<T>(await getDoc(doc(db, collectionName, id)))
 }
 
+/**
+ * Always asks the server. `getDocs` answers "no results" from its empty cache when the
+ * phone has no connection, and the app would show (and keep) "0 canciones"; this throws
+ * instead, so the query is retried.
+ */
 export async function queryDocs<T>(collectionName: string, ...constraints: QueryConstraint[]): Promise<T[]> {
-    return docsData<T>(await getDocs(query(collection(db, collectionName), ...constraints)))
+    return docsData<T>(await getDocsFromServer(query(collection(db, collectionName), ...constraints)))
 }
 
 function chunk<T>(items: T[], size: number): T[][] {
@@ -47,6 +52,24 @@ export async function getManyByIds<T>(collectionName: string, ids: string[], ...
         chunk(unique, 30).map((part) => queryDocs<T>(collectionName, ...constraints, where(documentId(), 'in', part)))
     )
     return batches.flat()
+}
+
+/**
+ * One read per document, for collections whose rules look at the group of each document.
+ * A `documentId() in [...]` query is rejected as a whole beyond ~11 ids (rules access
+ * limit) or if a single id no longer exists. Deleted or forbidden documents are skipped.
+ */
+export async function getEachById<T>(collectionName: string, ids: string[]): Promise<T[]> {
+    const unique = Array.from(new Set(ids.filter(Boolean)))
+    const items = await Promise.all(
+        unique.map((id) =>
+            getById<T>(collectionName, id).catch((error: { code?: string }) => {
+                if (error.code === 'permission-denied') return null
+                throw error
+            })
+        )
+    )
+    return items.filter((item): item is NonNullable<typeof item> => !!item) as T[]
 }
 
 /** Runs one query per block of up to 30 values for `field in values`. */

@@ -2,6 +2,7 @@ import { doc, getDoc, limit, updateDoc } from 'firebase/firestore'
 import { db, STORAGE_BUCKETS, storage } from '@lib/firebase/client'
 import { cacheProfile, nowIso, queryDocs } from '@lib/firebase/db'
 import { generateStoragePath } from '@lib/utils'
+import { compressImage } from '@lib/images'
 import type { Profile } from '@/types'
 import type { ProfileFormData } from '@lib/validators'
 
@@ -42,7 +43,8 @@ export const profileService = {
     },
 
     /** Uploads an avatar to R2 and stores its path in the profile. */
-    async uploadAvatar(userId: string, file: File): Promise<string> {
+    async uploadAvatar(userId: string, original: File): Promise<string> {
+        const file = await compressImage(original, 320)
         const path = generateStoragePath('avatars', userId, file.name)
 
         const { error: uploadError } = await storage

@@ -45,6 +45,22 @@ Snapshot date: 2026-11-25. Replaces the old Supabase context (Supabase was remov
 - New site domains go in `ALLOWED_ORIGINS` (`r2-worker/wrangler.toml`) and in Firebase Auth
   authorized domains.
 
+## Reads, images, push and usage (2026-12-22)
+
+- Reading documents by id: use `getEachById` (`src/lib/firebase/db.ts`). A `documentId() in [...]`
+  query is rejected by the rules with more than about 11 ids or with one deleted id (this showed
+  favourites and playlists as empty).
+- `queryDocs` reads from the server: offline it throws instead of returning an empty list.
+- Account ids are Firebase uids or (migrated accounts) UUIDs: never validate them as UUID.
+- Covers: originals plus `<key>.w160|480|1024` WebP variants; the Worker serves them with `&w=` and
+  falls back to the original. Existing covers: `scripts/backfill-covers.mjs`.
+- Push: subscriptions live in R2 under `_push/`, dedupe markers under `_sent/` (never signed). The
+  client calls `POST /push/notify` with a document id; the Worker builds recipients and text from that
+  document. Keys: `npm run push:setup` once (changing them drops every subscription).
+- `GET /usage` returns the real bucket size; the database size in the app is an estimate.
+- Songs are only visible inside a group: new approved accounts must be added to one (admin screen).
+- Local test: `VITE_EMULATOR_HOST` (auth 9099, Firestore 8399), dev server only.
+
 ## Free-tier limits
 
 Firestore Spark: 50,000 reads and 20,000 writes per day; when exceeded, requests fail until the next

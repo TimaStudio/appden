@@ -4,6 +4,7 @@ import {
     Disc3,
     Flag,
     FolderOpen,
+    HardDrive,
     Heart,
     Home,
     Library,
@@ -128,6 +129,7 @@ export const NAV_SECTIONS: NavSection[] = [
                 match: (pathname) => starts(pathname, ROUTES.NOTIFICATIONS),
             },
             { key: 'files', label: 'Archivos', to: ROUTES.FILES, icon: FolderOpen, match: (pathname) => starts(pathname, ROUTES.FILES) },
+            { key: 'storage', label: 'Almacenamiento', to: ROUTES.STORAGE, icon: HardDrive, match: (pathname) => starts(pathname, ROUTES.STORAGE) },
             {
                 key: 'reports',
                 label: 'Reportes',

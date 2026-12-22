@@ -4,7 +4,7 @@ import { auth, db, STORAGE_BUCKETS, getStorageUrl, storage } from '@lib/firebase
 import {
     displayNameOf,
     fetchProfilesMap,
-    getManyByIds,
+    getEachById,
     newId,
     nowIso,
     queryDocs,
@@ -13,6 +13,8 @@ import {
 } from '@lib/firebase/db'
 import { generateStoragePath, extractAudioDuration } from '@lib/utils'
 import { groupActivityService } from '@features/social/services/activity-feed.service'
+import { compressImage } from '@lib/images'
+import { pushService } from '@services/push.service'
 import type { Group, Song, SongArtistCredit } from '@/types'
 import type { SongFormData } from '@lib/validators'
 import { buildArtistSummary, normalizeArtistCreditsInput, type SongArtistCreditDraft } from '@features/music/utils/artistCredits'
@@ -178,12 +180,7 @@ export const songsService = {
         const uniqueIds = Array.from(new Set(songIds.filter(Boolean)))
         if (uniqueIds.length === 0) return []
 
-        const groupIds = await myGroupIds()
-        const rows = (
-            await Promise.all(
-                groupIds.map((groupId) => getManyByIds<SongDoc>('songs', uniqueIds, where('group_id', '==', groupId)).catch(() => []))
-            )
-        ).flat()
+        const rows = await getEachById<SongDoc>('songs', uniqueIds)
         const byId = new Map((await hydrateSongs(rows, userId)).map((song) => [song.id, song]))
         return uniqueIds.map((id) => byId.get(id)).filter((song): song is Song => !!song)
     },
@@ -230,10 +227,12 @@ export const songsService = {
 
         let coverPath: string | null = null
         if (coverFile) {
-            coverPath = buildSongStoragePath('cover', groupId, userId, coverFile.name)
+            const cover = await compressImage(coverFile, 1024)
+            coverPath = buildSongStoragePath('cover', groupId, userId, cover.name)
             const { error: coverError } = await storage
                 .from(STORAGE_BUCKETS.COVERS)
-                .upload(coverPath, coverFile, { cacheControl: '3600', upsert: false, contentType: coverFile.type || undefined })
+                .upload(coverPath, cover, { cacheControl: '3600', upsert: false, contentType: cover.type || undefined })
+            if (!coverError) await uploadCoverVariants(coverPath, cover)
             if (coverError) {
                 await cleanupUploadedAssets([{ bucket: STORAGE_BUCKETS.SONGS, path: audioPath }])
                 throw uploadError('cover', coverError)
@@ -272,6 +271,7 @@ export const songsService = {
 
         rememberSongGroup(songRef.id, groupId)
         await notifyGroup(userId, groupId, songRef.id, normalized.title)
+        pushService.notify('song', songRef.id)
         await groupActivityService.create({ groupId, actorId: userId, actionType: 'song_uploaded', songId: songRef.id })
         return this.getSong(songRef.id, userId)
     },
@@ -310,6 +310,17 @@ export const songsService = {
         }
         return this.getSong(songId, userId)
     },
+}
+
+/** Small copies for lists. Best effort: the Worker serves the full cover when one is missing. */
+async function uploadCoverVariants(path: string, cover: File): Promise<void> {
+    await Promise.all(
+        [160, 480].map(async (width) => {
+            const small = await compressImage(cover, width, 0.8)
+            if (small === cover) return
+            await storage.from(STORAGE_BUCKETS.COVERS).upload(`${path}.w${width}`, small, { contentType: small.type })
+        })
+    )
 }
 
 async function notifyGroup(actorId: string, groupId: string, songId: string, title: string): Promise<void> {

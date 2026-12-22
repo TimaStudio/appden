@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { Music } from 'lucide-react'
+import { coverAt, coverSrcSet } from '@lib/images'
 import { cn } from '@lib/utils'
 
 interface CoverProps {
@@ -10,6 +11,8 @@ interface CoverProps {
     /** Seed used to pick the placeholder gradient when there is no artwork. */
     seed?: string
     children?: React.ReactNode
+    /** Rendered width, so the browser downloads a copy of about that size. */
+    sizes?: string
 }
 
 const placeholders = [
@@ -27,7 +30,7 @@ function pick(seed: string): string {
 }
 
 /** Square-ish artwork with a graceful fallback when the image is missing or fails. */
-export const Cover: React.FC<CoverProps> = ({ src, alt, className, iconClassName, seed, children }) => {
+export const Cover: React.FC<CoverProps> = ({ src, alt, className, iconClassName, seed, children, sizes = '48px' }) => {
     const [failed, setFailed] = useState(false)
 
     useEffect(() => {
@@ -38,7 +41,10 @@ export const Cover: React.FC<CoverProps> = ({ src, alt, className, iconClassName
         <div data-cover className={cn('relative shrink-0 overflow-hidden bg-surface-600', className)}>
             {src && !failed ? (
                 <img
-                    src={src}
+                    // `sizes` and `srcSet` go before `src`, or Safari downloads `src` first.
+                    sizes={coverSrcSet(src) ? sizes : undefined}
+                    srcSet={coverSrcSet(src)}
+                    src={coverAt(src, 480)}
                     alt={alt}
                     loading="lazy"
                     decoding="async"

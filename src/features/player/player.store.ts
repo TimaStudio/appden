@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { playerEngine } from '@features/player/player.engine'
 import { playerPersistence } from '@features/player/player.persistence'
-import { getStorageUrl, STORAGE_BUCKETS } from '@lib/firebase/client'
+import { clearSignedUrlCache, getStorageUrl, STORAGE_BUCKETS } from '@lib/firebase/client'
 import {
     addSongToQueue,
     getNextIndex,
@@ -65,6 +65,8 @@ interface PlayerStoreState {
 
 let engineBound = false
 let lastSnapshotSave = 0
+/** Song already retried after a load error (so a broken file is not retried forever). */
+let retriedSong: string | null = null
 
 export const useAdvancedPlayerStore = create<PlayerStoreState>((set, get) => ({
     userId: 'local-user',
@@ -97,9 +99,21 @@ export const useAdvancedPlayerStore = create<PlayerStoreState>((set, get) => ({
                 },
                 onPlaybackState: (isPlaying) => set({ isPlaying }),
                 onTrackEnded: () => {
+                    retriedSong = null
                     void get().next(true)
                 },
-                onError: (message) => set({ lastError: { message, at: Date.now() } }),
+                onError: (message) => {
+                    const state = get()
+                    const song = state.currentSong
+                    // One retry with a freshly signed URL before bothering the listener.
+                    if (song && retriedSong !== song.id) {
+                        retriedSong = song.id
+                        clearSignedUrlCache(STORAGE_BUCKETS.SONGS)
+                        void state.playSong(song, state.queue, state.queueIndex, state.metrics.currentTime)
+                        return
+                    }
+                    set({ lastError: { message, at: Date.now() } })
+                },
             })
             playerEngine.bindMediaSession({
                 play: () => void get().resume(),

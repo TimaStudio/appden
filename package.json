@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "changelog:generate": "node scripts/generate-changelog-from-git.mjs",
     "storage:deploy": "cd r2-worker && npx wrangler deploy",
+    "push:setup": "node scripts/setup-push.mjs",
     "firebase:rules": "firebase deploy --only firestore"
   },
   "dependencies": {

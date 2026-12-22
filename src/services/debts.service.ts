@@ -3,6 +3,7 @@ import { addDoc, collection, deleteDoc, doc, updateDoc, where, writeBatch } from
 import { auth, db, getStorageUrl, STORAGE_BUCKETS, storage } from '@lib/firebase/client'
 import { displayNameOf, fetchProfilesMap, getById, nowIso, queryDocs, sendNotifications } from '@lib/firebase/db'
 import { generateStoragePath } from '@lib/utils'
+import { pushService } from '@services/push.service'
 import { amountToCents, centsToAmount } from '@features/debts/split'
 import type { Debt, DebtCurrency, DebtPayment } from '@/types'
 
@@ -119,6 +120,7 @@ function formatAmount(debt: Pick<Debt, 'amount' | 'currency'>): string {
 
 /** Same messages the old database trigger sent. */
 async function notifyDebtCreated(actorId: string, debt: Debt): Promise<void> {
+    pushService.notify('debt', debt.id)
     const profiles = await fetchProfilesMap([actorId, debt.creditor_id, debt.debtor_id])
     const actor = displayNameOf(profiles.get(actorId))
     const creditor = displayNameOf(profiles.get(debt.creditor_id))
@@ -148,6 +150,7 @@ async function notifyDebtCreated(actorId: string, debt: Debt): Promise<void> {
 }
 
 async function notifyDebtPaid(actorId: string, debt: Pick<Debt, 'id' | 'group_id' | 'creditor_id' | 'debtor_id' | 'concept'>): Promise<void> {
+    pushService.notify('debt_paid', debt.id)
     const profiles = await fetchProfilesMap([actorId, debt.debtor_id])
     const base = { group_id: debt.group_id, resource_type: 'debt' as const, resource_id: debt.id, type: 'debt_paid' as const, title: 'Deuda saldada' }
     await sendNotifications(actorId, [

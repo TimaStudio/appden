@@ -52,6 +52,19 @@ type Pending = { resolve: (url: string | null) => void }
 const queue = new Map<string, Pending[]>()
 let flushTimer: ReturnType<typeof setTimeout> | null = null
 
+/** Mobile networks drop requests often: a failed signature must not leave songs without sound. */
+async function fetchWithRetry(url: string, init: RequestInit, attempts = 3): Promise<Response> {
+    for (let attempt = 1; ; attempt += 1) {
+        try {
+            const response = await fetch(url, init)
+            if (response.status < 500 || attempt >= attempts) return response
+        } catch (error) {
+            if (attempt >= attempts) throw error
+        }
+        await new Promise((resolve) => setTimeout(resolve, attempt * 700))
+    }
+}
+
 async function flush(): Promise<void> {
     flushTimer = null
     const batch = new Map(queue)
@@ -65,7 +78,7 @@ async function flush(): Promise<void> {
         const headers = { ...(await authHeaders()), 'content-type': 'application/json' }
         const urls: Record<string, string | null> = {}
         for (let i = 0; i < keys.length; i += 300) {
-            const response = await fetch(`${STORAGE_URL}/sign`, {
+            const response = await fetchWithRetry(`${STORAGE_URL}/sign`, {
                 method: 'POST',
                 headers,
                 body: JSON.stringify({ keys: keys.slice(i, i + 300) }),

@@ -23,7 +23,7 @@ export const AlbumCard: React.FC<AlbumCardProps> = ({ album, className, subtitle
 
     return (
         <Link to={ROUTES.ALBUM(album.id)} className={cn('group block min-w-0', className)}>
-            <Cover src={album.coverUrl} alt="" seed={album.coverSeed} className="aspect-square w-full rounded-2xl" iconClassName="h-8 w-8">
+            <Cover src={album.coverUrl} alt="" seed={album.coverSeed} sizes="(min-width: 768px) 220px, 45vw" className="aspect-square w-full rounded-2xl" iconClassName="h-8 w-8">
                 <button
                     type="button"
                     onClick={(event) => {

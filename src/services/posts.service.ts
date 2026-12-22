@@ -1,6 +1,7 @@
 import { addDoc, arrayRemove, arrayUnion, collection, deleteDoc, doc, limit, orderBy, updateDoc, where, type QueryConstraint } from 'firebase/firestore'
 import { db } from '@lib/firebase/client'
-import { fetchProfilesMap, miniProfile, nowIso, queryDocs } from '@lib/firebase/db'
+import { displayNameOf, fetchProfilesMap, miniProfile, nowIso, queryDocs, sendNotifications } from '@lib/firebase/db'
+import { pushService } from '@services/push.service'
 import type { Group, Post } from '@/types'
 
 export const POST_MAX_LENGTH = 280
@@ -27,6 +28,41 @@ async function hydrate(rows: PostDoc[], viewerId: string, groups: Group[]): Prom
             liked_by_me: like_user_ids?.includes(viewerId) ?? false,
         }
     })
+}
+
+/** In-app notice and push: the post's group, or the author's groups and friends if it is public. */
+async function announcePost(postId: string, post: Pick<PostDoc, 'user_id' | 'content' | 'visibility' | 'group_id'>): Promise<void> {
+    if (post.visibility === 'private') return
+    pushService.notify('post', postId)
+    try {
+        const [groups, friendships, profiles] = await Promise.all([
+            queryDocs<Group>('groups', where('member_ids', 'array-contains', post.user_id)),
+            post.visibility === 'public'
+                ? queryDocs<{ participants: string[] }>('friendships', where('participants', 'array-contains', post.user_id))
+                : Promise.resolve([]),
+            fetchProfilesMap([post.user_id]),
+        ])
+        const audience = post.visibility === 'group' ? groups.filter((group) => group.id === post.group_id) : groups
+        const recipients = new Set([
+            ...audience.flatMap((group) => group.member_ids ?? []),
+            ...friendships.flatMap((friendship) => friendship.participants),
+        ])
+        await sendNotifications(
+            post.user_id,
+            Array.from(recipients, (userId) => ({
+                user_id: userId,
+                group_id: post.group_id ?? null,
+                type: 'post_created' as const,
+                title: `${displayNameOf(profiles.get(post.user_id))} ha publicado`,
+                body: post.content.slice(0, 140),
+                resource_type: 'post' as const,
+                resource_id: postId,
+            }))
+        )
+    } catch (error) {
+        // The post is already published: a failed notice must not look like a failed post.
+        console.warn('[Posts] No se pudo avisar de la publicación:', error)
+    }
 }
 
 export const postsService = {
@@ -74,6 +110,7 @@ export const postsService = {
             created_at: nowIso(),
         }
         const ref = await addDoc(collection(db, 'posts'), data)
+        await announcePost(ref.id, data)
         const groups = data.group_id ? await queryDocs<Group>('groups', where('member_ids', 'array-contains', userId)) : []
         const [post] = await hydrate([{ id: ref.id, ...data }], userId, groups)
         return post

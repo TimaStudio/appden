@@ -35,3 +35,6 @@ r2-worker/.wrangler/
 r2-worker/.dev.vars
 # Firebase CLI cache
 .firebase/
+
+# Progress of scripts/backfill-covers.mjs
+.cover-backfill.json

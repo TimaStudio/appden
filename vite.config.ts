@@ -41,6 +41,8 @@ export default defineConfig({
             },
             workbox: {
                 globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+                // Web Push handlers (public/push-sw.js) run inside the generated worker.
+                importScripts: ['push-sw.js'],
                 cleanupOutdatedCaches: true,
                 clientsClaim: true,
                 skipWaiting: true,
@@ -56,9 +58,19 @@ export default defineConfig({
                         handler: 'CacheFirst',
                         options: {
                             cacheName: 'appden-images',
-                            expiration: { maxEntries: 300, maxAgeSeconds: 60 * 60 * 24 * 30 },
+                            expiration: { maxEntries: 600, maxAgeSeconds: 60 * 60 * 24 * 30 },
                             cacheableResponse: { statuses: [0, 200] },
-                            matchOptions: { ignoreSearch: true },
+                            plugins: [
+                                {
+                                    // Drop the daily signature but keep the size (`w`).
+                                    cacheKeyWillBeUsed: async ({ request }: { request: Request }) => {
+                                        const url = new URL(request.url)
+                                        url.searchParams.delete('e')
+                                        url.searchParams.delete('s')
+                                        return url.href
+                                    },
+                                },
+                            ],
                         },
                     },
                     {

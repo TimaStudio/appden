@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { coverAt } from '@lib/images'
 
 const cache = new Map<string, string | null>()
 
@@ -35,7 +36,7 @@ export function useDominantColor(src: string | null | undefined): string | null 
             cache.set(key, null)
             setColor(null)
         }
-        img.src = src
+        img.src = coverAt(src, 160)
 
         return () => {
             cancelled = true

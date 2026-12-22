@@ -163,6 +163,7 @@ const SongDetailPage: React.FC = () => {
                             src={song.cover_url}
                             alt={song.title}
                             seed={song.id}
+                            sizes="256px"
                             className="relative aspect-square w-60 rounded-[2rem] shadow-[0_30px_80px_rgba(0,0,0,0.6)] ring-1 ring-white/15 md:w-64"
                             iconClassName="h-14 w-14"
                         >

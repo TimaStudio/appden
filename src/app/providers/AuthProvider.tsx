@@ -36,6 +36,28 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             authStore.setInitialized(true)
         }
 
+        const loadGroups = async (userId: string) => {
+            const myGroups = await groupsService.getMyGroups(userId)
+            if (disposed || currentUserId !== userId) return
+            const groups = useGroupStore.getState()
+            groups.setMyGroups(myGroups)
+            const fresh = groups.activeGroup ? myGroups.find((group) => group.id === groups.activeGroup!.id) : null
+            groups.setActiveGroup(fresh ?? myGroups[0] ?? null)
+        }
+
+        // Without a group there are no songs: keep trying while the connection is bad.
+        const retryGroups = async (userId: string) => {
+            for (let attempt = 1; !disposed && currentUserId === userId; attempt += 1) {
+                await new Promise((resolve) => window.setTimeout(resolve, Math.min(attempt * 2000, 15000)))
+                try {
+                    await loadGroups(userId)
+                    return
+                } catch (error) {
+                    console.warn('[Auth] Groups still unavailable:', error)
+                }
+            }
+        }
+
         const loadUser = async (firebaseUser: User | null) => {
             const authStore = useAuthStore.getState()
             const groups = useGroupStore.getState()
@@ -77,15 +99,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 authStore.setUser(user)
 
                 try {
-                    const myGroups = await withTimeout(groupsService.getMyGroups(userId), GROUPS_TIMEOUT_MS, 'Groups connection')
-                    if (disposed || currentUserId !== userId) return
-                    groups.setMyGroups(myGroups)
-                    const active = useGroupStore.getState().activeGroup
-                    const fresh = active ? myGroups.find((group) => group.id === active.id) : null
-                    groups.setActiveGroup(fresh ?? myGroups[0] ?? null)
+                    await withTimeout(loadGroups(userId), GROUPS_TIMEOUT_MS, 'Groups connection')
                 } catch (groupErr) {
-                    console.error('[Auth] Failed to load groups, keeping session active:', groupErr)
-                    groups.setMyGroups([])
+                    console.error('[Auth] Failed to load groups, will keep trying:', groupErr)
+                    void retryGroups(userId)
                 }
             } catch (err) {
                 console.error('[Auth] Failed to initialize user session:', err)

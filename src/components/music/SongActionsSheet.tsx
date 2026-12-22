@@ -159,7 +159,7 @@ export const SongActionsSheet: React.FC<SongActionsSheetProps> = ({
                 onClose={onClose}
                 header={
                     <div className="flex items-start gap-4">
-                        <Cover src={song.cover_url} alt="" seed={song.id} className="h-20 w-20 rounded-2xl shadow-[0_12px_32px_rgba(0,0,0,0.4)]" iconClassName="h-7 w-7" />
+                        <Cover src={song.cover_url} alt="" seed={song.id} sizes="80px" className="h-20 w-20 rounded-2xl shadow-[0_12px_32px_rgba(0,0,0,0.4)]" iconClassName="h-7 w-7" />
                         <div className="min-w-0 flex-1">
                             <p className="truncate text-lg font-bold text-white">{song.title}</p>
                             <p className="mt-0.5 text-sm text-gray-300">

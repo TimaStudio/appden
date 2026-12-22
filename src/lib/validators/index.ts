@@ -9,6 +9,9 @@ import {
     ALLOWED_DOCUMENT_TYPES,
 } from '@lib/constants'
 
+// Account ids are Firebase uids (28 characters) or, for migrated accounts, UUIDs.
+const accountId = (message: string) => z.string().min(1, message).max(128, message)
+
 // ── Auth validators ──────────────────────────────────────────
 
 export const loginSchema = z.object({
@@ -74,7 +77,7 @@ export const songSchema = z.object({
             z
                 .object({
                     source: z.enum(['profile', 'manual']),
-                    profile_id: z.string().uuid('Selecciona un usuario valido').optional().or(z.literal('')),
+                    profile_id: accountId('Selecciona un usuario valido').optional().or(z.literal('')),
                     artist_name: z.string().max(100, 'El nombre del artista es demasiado largo').optional().or(z.literal('')),
                 })
                 .superRefine((credit, ctx) => {
@@ -110,7 +113,7 @@ export const playlistSchema = z.object({
 // ── Debt validators ──────────────────────────────────────────
 
 export const debtSchema = z.object({
-    debtor_id: z.string().uuid('Deudor inválido'),
+    debtor_id: accountId('Deudor inválido'),
     amount: z
         .number({ invalid_type_error: 'Introduce un importe' })
         .positive('El importe debe ser positivo')

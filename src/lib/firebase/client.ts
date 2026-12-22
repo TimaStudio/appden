@@ -1,6 +1,6 @@
 import { initializeApp } from 'firebase/app'
-import { getAuth } from 'firebase/auth'
-import { getFirestore } from 'firebase/firestore'
+import { connectAuthEmulator, getAuth } from 'firebase/auth'
+import { connectFirestoreEmulator, getFirestore } from 'firebase/firestore'
 import { configureR2Auth, keyFromR2Url, r2Bucket, signR2Key, type StorageBucketApi } from '@lib/storage/r2'
 
 // Firebase web config is public by design (access is enforced by Auth + security rules),
@@ -19,6 +19,13 @@ export const auth = getAuth(firebaseApp)
 auth.languageCode = 'es'
 export const db = getFirestore(firebaseApp)
 
+// Local end-to-end testing: `VITE_EMULATOR_HOST=127.0.0.1 npm run dev`. Never in a build.
+if (import.meta.env.DEV && import.meta.env.VITE_EMULATOR_HOST) {
+    const host = import.meta.env.VITE_EMULATOR_HOST as string
+    connectAuthEmulator(auth, `http://${host}:9099`, { disableWarnings: true })
+    connectFirestoreEmulator(db, host, 8399)
+}
+
 configureR2Auth(async () => (auth.currentUser ? auth.currentUser.getIdToken() : null))
 
 /** File storage: Cloudflare R2 behind the appden-storage Worker. */
@@ -36,9 +43,11 @@ export const STORAGE_BUCKETS = {
     REPORTS: 'reports',
 } as const
 
-const SIGNED_URL_TTL_SECONDS = 3600
-// Re-sign 10 minutes before expiry so cached URLs never reach the player already expired.
-const SIGNED_URL_CACHE_MS = (SIGNED_URL_TTL_SECONDS - 600) * 1000
+/** The Worker's URLs carry their expiry (`?e=`, over a day ahead): reuse them until an hour before. */
+function cacheUntil(url: string): number {
+    const expires = Number(/[?&]e=(\d+)/.exec(url)?.[1])
+    return expires ? expires * 1000 - 3_600_000 : Date.now() + 50 * 60_000
+}
 const signedUrlCache = new Map<string, { url: string; expiresAt: number }>()
 const signedUrlInflight = new Map<string, Promise<string | null>>()
 
@@ -74,7 +83,7 @@ export async function getStorageUrl(bucket: string, path: string | null | undefi
 
     const request = signR2Key(`${bucket}/${normalized}`)
         .then((url) => {
-            if (url) signedUrlCache.set(cacheKey, { url, expiresAt: Date.now() + SIGNED_URL_CACHE_MS })
+            if (url) signedUrlCache.set(cacheKey, { url, expiresAt: cacheUntil(url) })
             return url
         })
         .finally(() => {

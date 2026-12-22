@@ -8,15 +8,35 @@ import { PageHeader } from '@components/ui/PageHeader'
 import { useToast } from '@components/ui/Toast'
 import { useAuth } from '@hooks/useAuth'
 import { useIsAppAdmin } from '@hooks/useIsAppAdmin'
+import { useActiveGroup } from '@hooks/useActiveGroup'
 import { ROUTES } from '@lib/constants'
 import { formatRelative } from '@lib/utils'
 import { accountRequestsService } from '@services/account-requests.service'
+import { groupsService } from '@services/groups.service'
 
 export default function AccountRequestsPage() {
     const { userId } = useAuth()
     const { isAdmin, isLoading: checkingAdmin } = useIsAppAdmin()
     const queryClient = useQueryClient()
     const toast = useToast()
+    const { activeGroup } = useActiveGroup()
+
+    // Songs belong to groups: an approved account without one sees an empty library.
+    const outsiders = useQuery({
+        queryKey: ['approved-outsiders', activeGroup?.id],
+        queryFn: () => accountRequestsService.listApprovedOutside(activeGroup!.id),
+        enabled: isAdmin && !!activeGroup,
+    })
+
+    const addToGroup = useMutation({
+        mutationFn: (profileId: string) => groupsService.addGroupMember(activeGroup!.id, profileId),
+        onSuccess: () => {
+            void queryClient.invalidateQueries({ queryKey: ['approved-outsiders'] })
+            void queryClient.invalidateQueries({ queryKey: ['group-members'] })
+            toast.success('Añadido al grupo')
+        },
+        onError: () => toast.error('No se pudo añadir', 'Tienes que ser propietario o administrador del grupo.'),
+    })
 
     const requests = useQuery({
         queryKey: ['account-requests'],
@@ -31,7 +51,11 @@ export default function AccountRequestsPage() {
         },
         onSuccess: (_data, { approve }) => {
             void queryClient.invalidateQueries({ queryKey: ['account-requests'] })
-            toast.success(approve ? 'Cuenta aprobada' : 'Solicitud rechazada')
+            void queryClient.invalidateQueries({ queryKey: ['approved-outsiders'] })
+            toast.success(
+                approve ? 'Cuenta aprobada' : 'Solicitud rechazada',
+                approve && activeGroup ? `Añádela a «${activeGroup.name}» para que vea las canciones.` : undefined
+            )
         },
         onError: (err) => toast.error('No se pudo responder', err instanceof Error ? err.message : undefined),
     })
@@ -102,6 +126,24 @@ export default function AccountRequestsPage() {
                     ))}
                 </div>
             )}
+
+            {activeGroup && outsiders.data && outsiders.data.length > 0 ? (
+                <section>
+                    <h2 className="mb-1 px-1 text-sm font-semibold text-white">Aprobados que no están en «{activeGroup.name}»</h2>
+                    <p className="mb-2 px-1 text-[13px] text-gray-400">No ven sus canciones ni sus cuentas hasta que los añadas.</p>
+                    <div className="list-group">
+                        {outsiders.data.map((profile) => (
+                            <div key={profile.id} className="list-row">
+                                <Avatar src={profile.avatar_url} name={profile.display_name} size="md" />
+                                <p className="min-w-0 flex-1 truncate text-[15px] font-semibold text-white">{profile.display_name}</p>
+                                <button type="button" onClick={() => addToGroup.mutate(profile.id)} disabled={addToGroup.isPending} className="btn-secondary !px-4">
+                                    Añadir
+                                </button>
+                            </div>
+                        ))}
+                    </div>
+                </section>
+            ) : null}
         </div>
     )
 }

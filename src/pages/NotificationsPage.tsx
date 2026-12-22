@@ -1,14 +1,13 @@
-﻿import React, { useMemo, useState } from 'react'
+﻿import React, { useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion, type PanInfo } from 'framer-motion'
-import { Bell, BellRing, CheckCheck, FileText, ListMusic, Music, Trash2, Wallet, WalletCards } from 'lucide-react'
+import { Bell, CheckCheck, FileText, ListMusic, MessageCircle, Music, Trash2, Wallet, WalletCards } from 'lucide-react'
 import { EmptyState } from '@components/ui/EmptyState'
 import { ErrorNotice } from '@components/ui/ErrorNotice'
 import { ListSkeleton } from '@components/ui/LoadingSkeleton'
 import { PageHeader } from '@components/ui/PageHeader'
-import { useToast } from '@components/ui/Toast'
+import { PushCard } from '@components/notifications/PushCard'
 import { useNotifications } from '@hooks/useNotifications'
-import { debtProService } from '@services/debt-pro.service'
 import { ROUTES } from '@lib/constants'
 import { cn, formatRelativeShort } from '@lib/utils'
 import type { AppNotification } from '@/types'
@@ -16,12 +15,14 @@ import type { AppNotification } from '@/types'
 const typeStyle: Record<string, { icon: React.ComponentType<{ className?: string }>; tone: string }> = {
     song_added: { icon: Music, tone: 'bg-brand-400/15 text-brand-200' },
     playlist_created: { icon: ListMusic, tone: 'bg-violet-400/15 text-violet-200' },
+    post_created: { icon: MessageCircle, tone: 'bg-sky-400/15 text-sky-200' },
     debt_created: { icon: Wallet, tone: 'bg-amber-400/15 text-amber-200' },
     debt_paid: { icon: WalletCards, tone: 'bg-emerald-400/15 text-emerald-200' },
     file_uploaded: { icon: FileText, tone: 'bg-cyan-400/15 text-cyan-200' },
 }
 
 function resourceRoute(notification: AppNotification): string | null {
+    if (notification.type === 'post_created') return ROUTES.SOCIAL
     if (!notification.resource_id && notification.resource_type !== 'file') return null
     switch (notification.resource_type) {
         case 'song':
@@ -47,19 +48,9 @@ function dayLabel(date: Date): string {
     return date.toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })
 }
 
-type PushState = NotificationPermission | 'unsupported'
-
-function readPushState(): PushState {
-    if (typeof window === 'undefined' || !('Notification' in window)) return 'unsupported'
-    return Notification.permission
-}
-
 export default function NotificationsPage() {
     const navigate = useNavigate()
-    const toast = useToast()
     const { notifications, unreadCount, isLoading, loadError, refetch, markAsRead, markAllAsRead, removeNotification } = useNotifications()
-    const [push, setPush] = useState<PushState>(readPushState)
-
     const groups = useMemo(() => {
         const map = new Map<string, AppNotification[]>()
         for (const notification of notifications) {
@@ -73,13 +64,6 @@ export default function NotificationsPage() {
         if (!notification.read) markAsRead(notification.id)
         const route = resourceRoute(notification)
         if (route) navigate(route)
-    }
-
-    const enablePush = async () => {
-        const result = await debtProService.requestPushPermission()
-        setPush(result as PushState)
-        if (result === 'granted') toast.success('Avisos activados', 'Te avisaremos en este dispositivo.')
-        else if (result === 'denied') toast.warning('Avisos bloqueados', 'Actívalos desde los ajustes del navegador.')
     }
 
     return (
@@ -97,19 +81,7 @@ export default function NotificationsPage() {
                 }
             />
 
-            {push === 'default' ? (
-                <button type="button" onClick={() => void enablePush()} className="card-interactive flex w-full items-center gap-3 p-4 text-left">
-                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-400/15 text-brand-200">
-                        <BellRing className="h-5 w-5" />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                        <span className="block text-[15px] font-semibold text-white">Activar avisos en este dispositivo</span>
-                        <span className="block text-[13px] text-gray-400">Para enterarte de canciones nuevas y deudas al momento.</span>
-                    </span>
-                </button>
-            ) : push === 'denied' ? (
-                <p className="notice-warning">Los avisos están bloqueados en este navegador. Puedes activarlos desde sus ajustes.</p>
-            ) : null}
+            <PushCard />
 
             {isLoading ? (
                 <ListSkeleton count={4} />

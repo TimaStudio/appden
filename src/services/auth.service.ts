@@ -14,6 +14,7 @@ import {
 import { doc, getDoc, writeBatch } from 'firebase/firestore'
 import { FirebaseError } from 'firebase/app'
 import { STORAGE_KEYS } from '@lib/constants'
+import { pushService } from '@services/push.service'
 import { auth, db, clearSignedUrlCache } from '@lib/firebase/client'
 import { cacheProfile, clearProfileCache, nowIso } from '@lib/firebase/db'
 import type { Profile } from '@/types'
@@ -131,6 +132,8 @@ export const authService = {
     },
 
     async logout(): Promise<void> {
+        // This device must stop receiving the account's notifications (needs the session).
+        await pushService.disable().catch((error) => console.warn('[Auth] No se pudo desactivar los avisos:', error))
         await signOut(auth)
         clearSignedUrlCache()
         clearProfileCache()

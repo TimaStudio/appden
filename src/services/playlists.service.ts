@@ -2,6 +2,7 @@ import { addDoc, collection, deleteDoc, doc, getDoc, setDoc, updateDoc, where, w
 import { db } from '@lib/firebase/client'
 import { displayNameOf, fetchProfilesMap, getById, nowIso, queryDocs, sendNotifications } from '@lib/firebase/db'
 import { songsService } from '@services/songs.service'
+import { pushService } from '@services/push.service'
 import type { Group, Playlist, PlaylistSong } from '@/types'
 import type { PlaylistFormData } from '@lib/validators'
 
@@ -103,6 +104,8 @@ export const playlistsService = {
                 resource_id: ref.id,
             }))
         )
+
+        pushService.notify('playlist', ref.id)
 
         return { id: ref.id, ...data, song_count: 0, preview_song_ids: [] }
     },

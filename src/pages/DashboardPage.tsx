@@ -8,6 +8,7 @@ import { usePlayerStore } from '@app/store/player.store'
 import { useAdvancedPlayerStore } from '@features/player/player.store'
 import { Avatar } from '@components/common/Avatar'
 import { Cover } from '@components/music/Cover'
+import { PushCard } from '@components/notifications/PushCard'
 import { SectionHeader } from '@components/ui/PageHeader'
 import { AnimatedNumber } from '@components/ui/AnimatedNumber'
 import { Skeleton } from '@components/ui/LoadingSkeleton'
@@ -95,6 +96,8 @@ const DashboardPage: React.FC = () => {
                     {firstName ? <span className="text-gradient">{firstName}</span> : null}
                 </h1>
             </section>
+
+            <PushCard dismissible />
 
             {!hasGroup ? (
                 <section className="card overflow-hidden p-5">
@@ -225,7 +228,7 @@ const DashboardPage: React.FC = () => {
                                     onClick={() => setQueue(recentSongs, index)}
                                     className="group w-36 shrink-0 text-left sm:w-40"
                                 >
-                                    <Cover src={song.cover_url} alt="" seed={song.id} className="aspect-square w-full rounded-2xl ring-1 ring-white/10 transition-shadow duration-300 group-hover:shadow-[0_16px_44px_rgb(var(--brand-500)/0.28)]" iconClassName="h-8 w-8">
+                                    <Cover src={song.cover_url} alt="" seed={song.id} sizes="160px" className="aspect-square w-full rounded-2xl ring-1 ring-white/10 transition-shadow duration-300 group-hover:shadow-[0_16px_44px_rgb(var(--brand-500)/0.28)]" iconClassName="h-8 w-8">
                                         <span className="absolute bottom-2 right-2 grid h-10 w-10 translate-y-1 place-items-center rounded-full bg-gradient-to-br from-brand-300 to-brand-500 text-on-brand opacity-100 shadow-glow-brand transition-all duration-200 group-active:scale-90 md:opacity-0 md:group-hover:translate-y-0 md:group-hover:opacity-100">
                                             <Play className="ml-0.5 h-4 w-4 fill-current" />
                                         </span>

@@ -20,6 +20,7 @@ export type NotificationType =
     | 'debt_created'
     | 'debt_paid'
     | 'playlist_created'
+    | 'post_created'
     | 'file_uploaded'
     // Social (migration 018)
     | 'friend_request'
@@ -536,7 +537,7 @@ export interface AppNotification {
     title: string
     body: string
     read: boolean
-    resource_type: SharedLinkResourceType | null
+    resource_type: SharedLinkResourceType | 'post' | null
     resource_id: string | null
     created_at: string
 }

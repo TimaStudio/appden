@@ -15,6 +15,7 @@ import { useMediaQuery } from '@hooks/useMediaQuery'
 import { useUnreadNotificationsCount } from '@hooks/useNotifications'
 import { usePlayer } from '@features/player/hooks/usePlayer'
 import { useAdvancedPlayerStore } from '@features/player/player.store'
+import { pushService } from '@services/push.service'
 import { MiniPlayer } from '@features/player/components/MiniPlayer'
 import { FullPlayer } from '@features/player/components/FullPlayer'
 import { useDominantColor } from '@features/player/hooks/useDominantColor'
@@ -47,6 +48,20 @@ export const AppLayout: React.FC = () => {
         scrollContainerRef.current?.scrollTo({ top: 0, left: 0 })
         setScrolled(false)
     }, [location.pathname])
+
+    // Keep this device registered for push, and open whatever a tapped notification points to.
+    const navigate = useNavigate()
+    useEffect(() => {
+        if (userId) void pushService.sync().catch((error) => console.warn('[Push] No se pudo registrar el dispositivo:', error))
+    }, [userId])
+    useEffect(() => {
+        if (!('serviceWorker' in navigator)) return
+        const onMessage = (event: MessageEvent<{ type?: string; url?: string }>) => {
+            if (event.data?.type === 'appden:navigate' && event.data.url?.startsWith('/')) navigate(event.data.url)
+        }
+        navigator.serviceWorker.addEventListener('message', onMessage)
+        return () => navigator.serviceWorker.removeEventListener('message', onMessage)
+    }, [navigate])
 
     // Expose the player height to fixed elements (toasts, sheets) through a CSS variable.
     useEffect(() => {

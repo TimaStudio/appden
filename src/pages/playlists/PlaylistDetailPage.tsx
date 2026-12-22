@@ -13,6 +13,7 @@ import { SongCard } from '@components/music/SongCard'
 import { PlaylistForm } from '@components/playlists/PlaylistForm'
 import { EmptyState } from '@components/ui/EmptyState'
 import { PageHeader } from '@components/ui/PageHeader'
+import { Pager, PageSizePicker, usePagedList } from '@components/ui/Pagination'
 
 const PlaylistDetailPage: React.FC = () => {
     const { playlistId } = useParams<{ playlistId: string }>()
@@ -59,6 +60,9 @@ const PlaylistDetailPage: React.FC = () => {
         () => (allSongs ?? []).filter((song) => !songs.some((playlistSong) => playlistSong.id === song.id)),
         [allSongs, songs]
     )
+
+    const list = usePagedList(songs, playlistId)
+    const pickable = usePagedList(availableSongs, playlistId)
 
     const { mutate: deletePlaylist, isPending: isDeleting } = useMutation({
         mutationFn: () => playlistsService.deletePlaylist(playlistId!),
@@ -183,7 +187,7 @@ const PlaylistDetailPage: React.FC = () => {
                     ) : availableSongs.length === 0 ? (
                         <p className="text-xs text-gray-400">Todas las canciones del grupo ya estan en la playlist.</p>
                     ) : (
-                        availableSongs.map((song) => (
+                        pickable.visible.map((song) => (
                             <div key={song.id} className="flex items-center gap-3 rounded-xl border border-surface-500 bg-surface-700/50 p-3">
                                 <div className="flex-1 min-w-0">
                                     <p className="text-sm text-white truncate">{song.title}</p>
@@ -199,6 +203,7 @@ const PlaylistDetailPage: React.FC = () => {
                             </div>
                         ))
                     )}
+                    <Pager list={pickable} />
                 </div>
             ) : null}
 
@@ -210,20 +215,20 @@ const PlaylistDetailPage: React.FC = () => {
                 />
             ) : (
                 <div className="space-y-2">
-                    {songs.map((song, index) => (
-                        <div key={song.id} className="relative group/remove">
-                            <SongCard song={song} onPlay={() => setQueue(songs, index)} />
-                            {isOwner ? (
-                                <button
-                                    onClick={() => removeSong(song.id)}
-                                    className="absolute top-2 right-2 p-1.5 rounded-lg bg-surface-700 text-red-400 hover:text-red-300 opacity-0 group-hover/remove:opacity-100 transition-opacity"
-                                    aria-label="Quitar de la playlist"
-                                >
-                                    <Trash2 className="w-3.5 h-3.5" />
-                                </button>
-                            ) : null}
-                        </div>
+                    <PageSizePicker list={list} />
+                    {list.visible.map((song, index) => (
+                        <SongCard
+                            key={song.id}
+                            song={song}
+                            onPlay={() => setQueue(songs, list.offset + index)}
+                            extraActions={
+                                isOwner
+                                    ? [{ label: 'Quitar de la playlist', icon: Trash2, tone: 'danger', onSelect: () => removeSong(song.id) }]
+                                    : undefined
+                            }
+                        />
                     ))}
+                    <Pager list={list} />
                 </div>
             )}
 

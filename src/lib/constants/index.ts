@@ -95,6 +95,7 @@ export const ROUTES = {
     DEBTS: '/debts',
     DEBT: (id: string) => `/debts/${id}`,
     FILES: '/files',
+    STORAGE: '/storage',
     SHARED: (token: string) => `/shared/${token}`,
     SOCIAL: '/social',
     ADMIN_REQUESTS: '/admin/account-requests',

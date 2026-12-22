@@ -8,6 +8,7 @@ import {
     FileText,
     Flag,
     FolderOpen,
+    HardDrive,
     Heart,
     LogOut,
     Pencil,
@@ -180,6 +181,7 @@ const ProfilePage: React.FC = () => {
                 { icon: UserPlus, label: 'Amigos', to: ROUTES.CONNECTIONS },
                 { icon: Heart, label: 'Canciones favoritas', to: ROUTES.FAVORITES },
                 { icon: FolderOpen, label: 'Archivos del grupo', to: ROUTES.FILES },
+                { icon: HardDrive, label: 'Almacenamiento', to: ROUTES.STORAGE },
             ],
         },
         {

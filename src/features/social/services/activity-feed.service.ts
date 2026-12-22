@@ -1,6 +1,6 @@
 ﻿import { addDoc, collection, limit, orderBy, where } from 'firebase/firestore'
 import { db, STORAGE_BUCKETS, getStorageUrl } from '@lib/firebase/client'
-import { fetchProfilesMap, getManyByIds, nowIso, queryDocs, songGroupId } from '@lib/firebase/db'
+import { fetchProfilesMap, getEachById, nowIso, queryDocs, songGroupId } from '@lib/firebase/db'
 import type { GroupActivity, GroupActivityAction, Song } from '@/types'
 
 type CreateActivityInput = {
@@ -22,7 +22,7 @@ export const groupActivityService = {
         )
         const [profiles, songs] = await Promise.all([
             fetchProfilesMap(rows.map((row) => row.actor_id)),
-            getManyByIds<Song>('songs', rows.map((row) => row.song_id ?? ''), where('group_id', '==', groupId)).catch(() => []),
+            getEachById<Song>('songs', rows.map((row) => row.song_id ?? '')),
         ])
         const songsById = new Map(
             await Promise.all(

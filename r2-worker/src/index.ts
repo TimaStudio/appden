@@ -9,54 +9,32 @@
 //   GET    /f/<key>?e=&s=   signed download, supports Range (audio seeking on iOS)
 //   PUT    /f/<key>         upload            (Bearer <Firebase ID token>)
 //   DELETE /f/<key>         delete            (Bearer <Firebase ID token>)
+//   GET    /usage           how full the bucket is
+//   *      /push/…          Web Push subscriptions and notifications
+//
+// Covers also accept `&w=160|480|1024` on a signed URL to get a smaller copy.
 // ============================================================
 
-interface R2Range {
-    offset?: number
-    length?: number
-    suffix?: number
-}
+import { getDocument } from './firestore'
+import { notify, removeSubscription, saveSubscription, sendTest } from './notify'
+import { base64Url, bytesFromBase64Url, HttpError, json, type Env, type ExecutionContextLike, type R2ObjectLike } from './shared'
+import { storageUsage } from './usage'
 
-interface R2ObjectLike {
-    key: string
-    size: number
-    httpEtag: string
-    range?: R2Range
-    body?: ReadableStream
-    writeHttpMetadata(headers: Headers): void
-}
-
-interface R2BucketLike {
-    get(key: string, options?: { range?: Headers | R2Range; onlyIf?: Headers }): Promise<R2ObjectLike | null>
-    head(key: string): Promise<R2ObjectLike | null>
-    put(key: string, value: ReadableStream | ArrayBuffer | null, options?: { httpMetadata?: { contentType?: string; cacheControl?: string } }): Promise<unknown>
-    delete(keys: string | string[]): Promise<void>
-}
-
-interface Env {
-    BUCKET: R2BucketLike
-    /** Firebase project id: ID tokens must be issued for it. */
-    FIREBASE_PROJECT_ID: string
-    /** HMAC secret for signed download URLs (any long random string). */
-    SIGNING_SECRET: string
-    /** Comma separated list of allowed origins, or "*". */
-    ALLOWED_ORIGINS?: string
-    /** Max upload size in MB (default 60). */
-    MAX_UPLOAD_MB?: string
-}
-
+/** The only key prefixes that can be read or written through `/f/`. */
+const MEDIA_BUCKETS = new Set(['songs', 'covers', 'files', 'avatars', 'reports'])
 const GROUP_BUCKETS = new Set(['songs', 'covers', 'files'])
+const VARIANT_WIDTHS = ['160', '480', '1024']
 // Group ids: imported UUIDs and new Firestore-style random ids.
 const GROUP_ID_RE = /^[0-9A-Za-z-]{16,40}$/
 const DAY = 86_400
 
 // Per-isolate caches (Workers reuse isolates between requests).
 const tokenCache = new Map<string, { userId: string; until: number }>()
-const memberCache = new Map<string, { ok: boolean; until: number }>()
+const memberCache = new Map<string, { ok: Promise<boolean>; until: number }>()
 let jwksCache: { keys: JsonWebKey[]; until: number } | null = null
 
 export default {
-    async fetch(request: Request, env: Env): Promise<Response> {
+    async fetch(request: Request, env: Env, ctx: ExecutionContextLike): Promise<Response> {
         const url = new URL(request.url)
         const cors = corsHeaders(request, env)
 
@@ -66,6 +44,10 @@ export default {
             if (url.pathname === '/health') return json({ ok: true }, 200, cors)
 
             if (url.pathname === '/sign' && request.method === 'POST') return await handleSign(request, env, cors)
+
+            if (url.pathname === '/usage' && request.method === 'GET') return await handleUsage(request, env, cors)
+
+            if (url.pathname.startsWith('/push/')) return await handlePush(request, env, ctx, cors, url.pathname)
 
             if (url.pathname.startsWith('/f/')) {
                 const key = decodeKey(url.pathname.slice(3))
@@ -118,18 +100,28 @@ async function handleGet(request: Request, env: Env, cors: Headers, key: string,
     if (!Number.isFinite(exp) || exp < Math.floor(Date.now() / 1000)) throw new HttpError(403, 'Enlace caducado')
     if (!(await verifySignature(env, key, exp, sig))) throw new HttpError(403, 'Firma no válida')
 
-    let object: R2ObjectLike | null = null
-    for (const candidate of keyCandidates(key)) {
-        object = await env.BUCKET.get(candidate, { range: request.headers, onlyIf: request.headers })
-        if (object) break
+    const width = url.searchParams.get('w') ?? ''
+    const wantsVariant = key.startsWith('covers/') && VARIANT_WIDTHS.includes(width)
+
+    const find = async (name: string): Promise<R2ObjectLike | null> => {
+        for (const candidate of keyCandidates(name)) {
+            const found = await env.BUCKET.get(candidate, { range: request.headers, onlyIf: request.headers })
+            if (found) return found
+        }
+        return null
     }
+
+    let object = wantsVariant ? await find(`${key}.w${width}`) : null
+    // Covers without a smaller copy (yet) are served in full.
+    const fallback = wantsVariant && !object
+    object ??= await find(key)
     if (!object) return json({ error: 'No encontrado' }, 404, cors)
 
     const headers = new Headers(cors)
     object.writeHttpMetadata(headers)
     headers.set('etag', object.httpEtag)
     headers.set('accept-ranges', 'bytes')
-    headers.set('cache-control', `private, max-age=${Math.max(60, exp - Math.floor(Date.now() / 1000))}`)
+    headers.set('cache-control', `private, max-age=${fallback ? 300 : Math.max(60, exp - Math.floor(Date.now() / 1000))}`)
 
     // Conditional request satisfied (If-None-Match etc.): no body.
     if (!object.body) return new Response(null, { status: 304, headers })
@@ -166,9 +158,50 @@ async function handleUpload(request: Request, env: Env, cors: Headers, key: stri
 
 async function handleDelete(request: Request, env: Env, cors: Headers, key: string): Promise<Response> {
     const userId = await authenticate(request, env)
-    if (!ownsKey(key, userId)) throw new HttpError(403, 'Solo puedes borrar tus archivos')
-    await env.BUCKET.delete(keyCandidates(key))
+    if (!ownsKey(key, userId) || !MEDIA_BUCKETS.has(key.split('/')[0])) throw new HttpError(403, 'Solo puedes borrar tus archivos')
+    const names = key.startsWith('covers/') ? [key, ...VARIANT_WIDTHS.map((width) => `${key}.w${width}`)] : [key]
+    await env.BUCKET.delete(names.flatMap(keyCandidates))
     return json({ key }, 200, cors)
+}
+
+/** Only approved members of the app (anyone can create an account, but it starts pending). */
+async function requireApproved(userId: string, token: string, env: Env): Promise<void> {
+    const profile = await getDocument(env, token, 'profiles', userId)
+    if (!profile || profile.is_approved === false) throw new HttpError(403, 'Tu cuenta todavía no está aprobada')
+}
+
+async function handleUsage(request: Request, env: Env, cors: Headers): Promise<Response> {
+    const userId = await authenticate(request, env)
+    await requireApproved(userId, bearer(request)!, env)
+    return json(await storageUsage(env), 200, cors)
+}
+
+async function handlePush(request: Request, env: Env, ctx: ExecutionContextLike, cors: Headers, pathname: string): Promise<Response> {
+    const userId = await authenticate(request, env)
+    const token = bearer(request)!
+    const ready = !!env.VAPID_PUBLIC_KEY && !!env.VAPID_PRIVATE_KEY
+    if (pathname === '/push/key' && request.method === 'GET') return json({ key: ready ? env.VAPID_PUBLIC_KEY : null }, 200, cors)
+
+    const body = (await request.json().catch(() => null)) as { endpoint?: string } | null
+    // Removing a device must work even without keys or approval (signing out).
+    if (pathname === '/push/subscribe' && request.method === 'DELETE') {
+        if (body?.endpoint) await removeSubscription(env, userId, body.endpoint)
+        return json({ ok: true }, 200, cors)
+    }
+
+    if (!ready) throw new HttpError(503, 'Las notificaciones no están configuradas en el servidor')
+    if (pathname === '/push/subscribe' && request.method === 'POST') {
+        await requireApproved(userId, token, env)
+        await saveSubscription(env, userId, body)
+        return json({ ok: true }, 200, cors)
+    }
+    if (pathname === '/push/test' && request.method === 'POST') {
+        return json({ delivered: await sendTest(env, userId) }, 200, cors)
+    }
+    if (pathname === '/push/notify' && request.method === 'POST') {
+        return json(await notify(env, ctx, userId, token, body), 200, cors)
+    }
+    return json({ error: 'No encontrado' }, 404, cors)
 }
 
 // ------------------------------------------------------------
@@ -178,6 +211,7 @@ async function handleDelete(request: Request, env: Env, cors: Headers, key: stri
 /** Group-scoped buckets use `<groupId>/...` paths: only members may read them. */
 async function canRead(key: string, userId: string, token: string, env: Env): Promise<boolean> {
     const [bucket, first] = key.split('/')
+    if (!MEDIA_BUCKETS.has(bucket)) return false
     if (GROUP_BUCKETS.has(bucket) && first && GROUP_ID_RE.test(first)) {
         return isGroupMember(first, userId, token, env)
     }
@@ -198,19 +232,28 @@ function ownsKey(key: string, userId: string): boolean {
  * Reads `group_members/{groupId}_{userId}` through the Firestore REST API with the
  * user's own token, so the security rules decide (404 = not a member).
  */
-async function isGroupMember(groupId: string, userId: string, token: string, env: Env): Promise<boolean> {
+function isGroupMember(groupId: string, userId: string, token: string, env: Env): Promise<boolean> {
     const cacheKey = `${userId}:${groupId}`
     const cached = memberCache.get(cacheKey)
     if (cached && cached.until > Date.now()) return cached.ok
 
-    const response = await fetch(
-        `https://firestore.googleapis.com/v1/projects/${env.FIREBASE_PROJECT_ID}/databases/(default)/documents/group_members/${encodeURIComponent(`${groupId}_${userId}`)}`,
-        { headers: { authorization: `Bearer ${token}` } }
-    )
-    const ok = response.ok
-    memberCache.set(cacheKey, { ok, until: Date.now() + (ok ? 10 : 1) * 60_000 })
+    // The promise is cached, not the answer: signing a whole library asks once, not once per file
+    // (the free plan allows 50 outgoing requests per invocation).
     if (memberCache.size > 1000) memberCache.clear()
-    return ok
+    const entry = { ok: Promise.resolve(false), until: Date.now() + 10 * 60_000 }
+    entry.ok = getDocument(env, token, 'group_members', `${groupId}_${userId}`).then(
+        (member) => {
+            if (!member) entry.until = Date.now() + 60_000
+            return !!member
+        },
+        (error) => {
+            // A database hiccup is not "you are not a member": fail the request so the app retries.
+            memberCache.delete(cacheKey)
+            throw error
+        }
+    )
+    memberCache.set(cacheKey, entry)
+    return entry.ok
 }
 
 // ------------------------------------------------------------
@@ -337,32 +380,6 @@ function corsHeaders(request: Request, env: Env): Headers {
     return headers
 }
 
-function json(body: unknown, status: number, cors: Headers): Response {
-    const headers = new Headers(cors)
-    headers.set('content-type', 'application/json; charset=utf-8')
-    return new Response(JSON.stringify(body), { status, headers })
-}
-
-function base64Url(bytes: Uint8Array): string {
-    let binary = ''
-    for (const byte of bytes) binary += String.fromCharCode(byte)
-    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
-}
-
-function bytesFromBase64Url(value: string): Uint8Array {
-    const base64 = value.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(value.length / 4) * 4, '=')
-    return Uint8Array.from(atob(base64), (char) => char.charCodeAt(0))
-}
-
 function textFromBase64Url(value: string): string {
     return new TextDecoder().decode(bytesFromBase64Url(value))
-}
-
-class HttpError extends Error {
-    status: number
-
-    constructor(status: number, message: string) {
-        super(message)
-        this.status = status
-    }
 }

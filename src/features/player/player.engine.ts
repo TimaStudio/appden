@@ -1,4 +1,5 @@
 import type { PlayerMetrics, PlayerSong } from '@features/player/player.types'
+import { coverAt } from '@lib/images'
 import { clamp, getBufferedRatio } from '@features/player/utils/audioUtils'
 
 type EngineCallbacks = {
@@ -84,7 +85,8 @@ export class AdvancedPlayerEngine {
         this.currentSong = song
         this.updateMediaSessionMetadata(song)
 
-        const sourceChanged = this.audio.getAttribute('src') !== song.audio_url
+        // A failed element has to reload even if the URL is the same.
+        const sourceChanged = this.audio.getAttribute('src') !== song.audio_url || !!this.audio.error
         if (sourceChanged) {
             this.audio.src = song.audio_url
             this.audio.load()
@@ -252,7 +254,7 @@ export class AdvancedPlayerEngine {
                 artist: song.artist_name,
                 album: song.album_name ?? 'The Appden',
                 artwork: song.cover_url
-                    ? [{ src: song.cover_url, sizes: '512x512' }]
+                    ? [{ src: coverAt(song.cover_url, 480), sizes: '480x480' }]
                     : [{ src: '/icons/icon-512x512.png', sizes: '512x512', type: 'image/png' }],
             })
         } catch {

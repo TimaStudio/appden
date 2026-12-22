@@ -27,6 +27,7 @@ const ReportDetailPage = React.lazy(() => import('@pages/reports/ReportDetailPag
 const DebtsPage = React.lazy(() => import('@pages/debts/DebtsPage'))
 const DebtDetailPage = React.lazy(() => import('@pages/debts/DebtDetailPage'))
 const FilesPage = React.lazy(() => import('@pages/FilesPage'))
+const StoragePage = React.lazy(() => import('@pages/StoragePage'))
 const SharedPage = React.lazy(() => import('@pages/SharedPage'))
 const GroupsPage = React.lazy(() => import('@pages/groups/GroupsPage'))
 const GroupDetailPage = React.lazy(() => import('@pages/groups/GroupDetailPage'))
@@ -80,6 +81,7 @@ export const AppRouter: React.FC = () => (
                     <Route path="/debts" element={<DebtsPage />} />
                     <Route path="/debts/:debtId" element={<DebtDetailPage />} />
                     <Route path="/files" element={<FilesPage />} />
+                    <Route path="/storage" element={<StoragePage />} />
                 </Route>
 
                 {/* Catch-all */}

@@ -15,6 +15,7 @@ import { useActiveGroup } from '@hooks/useActiveGroup'
 import { useFavoriteToggle } from '@hooks/useFavoriteToggle'
 import { useMediaQuery } from '@hooks/useMediaQuery'
 import { ROUTES } from '@lib/constants'
+import { coverAt } from '@lib/images'
 import { cn } from '@lib/utils'
 import { getSongAlbumRouteId, getSongMemberCredits } from '@features/music/utils/library'
 
@@ -114,7 +115,7 @@ export const FullPlayer: React.FC = () => {
                     {/* Backdrop: blurred artwork + colour wash from the cover. */}
                     <div className="pointer-events-none absolute inset-0">
                         {currentSong.cover_url ? (
-                            <img src={currentSong.cover_url} alt="" className="absolute inset-0 h-full w-full scale-150 object-cover opacity-40 blur-3xl" />
+                            <img src={coverAt(currentSong.cover_url, 160)} alt="" className="absolute inset-0 h-full w-full scale-150 object-cover opacity-40 blur-3xl" />
                         ) : null}
                         <div
                             className="absolute inset-0 transition-[background] duration-700"
@@ -159,6 +160,7 @@ export const FullPlayer: React.FC = () => {
                                             src={currentSong.cover_url}
                                             alt={currentSong.title}
                                             seed={currentSong.id}
+                                            sizes="(min-width: 768px) 440px, 90vw"
                                             className="player-cover h-full w-full rounded-[1.75rem] shadow-[0_30px_80px_rgba(0,0,0,0.55)]"
                                             iconClassName="h-16 w-16"
                                         />

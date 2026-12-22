@@ -15,6 +15,7 @@ import { EmptyState } from '@components/ui/EmptyState'
 import { ErrorNotice } from '@components/ui/ErrorNotice'
 import { ListSkeleton } from '@components/ui/LoadingSkeleton'
 import { PageHeader } from '@components/ui/PageHeader'
+import { Pager, PageSizePicker, usePagedList } from '@components/ui/Pagination'
 import { Chip } from '@components/ui/Chip'
 import type { Song } from '@/types'
 
@@ -66,6 +67,8 @@ const MusicPage: React.FC = () => {
         return matches
     }, [songs, search, sort])
 
+    const list = usePagedList(filtered, `${groupId}|${search}|${sort}`)
+
     const closeUpload = () => {
         setShowUpload(false)
         if (searchParams.has('subir')) {
@@ -97,7 +100,8 @@ const MusicPage: React.FC = () => {
         <div className="page-shell animate-fade-in">
             <PageHeader
                 title="Música"
-                description={hasGroup ? `${total} ${total === 1 ? 'canción' : 'canciones'} en el grupo` : undefined}
+                // No count until it has loaded: "0 canciones" would be a lie.
+                description={hasGroup && songs ? `${total} ${total === 1 ? 'canción' : 'canciones'} en el grupo` : undefined}
                 actions={
                     <button onClick={() => setShowUpload(true)} className="btn-primary !px-4" disabled={!hasGroup} aria-label="Subir canción">
                         <Plus className="h-4 w-4" />
@@ -111,8 +115,8 @@ const MusicPage: React.FC = () => {
             {!hasGroup ? (
                 <EmptyState
                     icon={<Music className="h-6 w-6" />}
-                    title="Sin grupo activo"
-                    description="Elige o crea un grupo desde la parte superior para ver su biblioteca."
+                    title="Todavía no estás en ningún grupo"
+                    description="Las canciones se comparten por grupo. Pide a quien gestiona el tuyo que te añada o te mande el enlace de invitación."
                 />
             ) : (
                 <>
@@ -162,10 +166,11 @@ const MusicPage: React.FC = () => {
                         </div>
                     </div>
 
-                    <section>
-                        {isLoading ? (
+                    <section className="space-y-3">
+                        <PageSizePicker list={list} />
+                        {isLoading || (!songs && !error) ? (
                             <ListSkeleton count={7} />
-                        ) : error ? (
+                        ) : error && !songs ? (
                             <ErrorNotice title="No pudimos cargar la biblioteca" error={error} onRetry={() => void refetch()} />
                         ) : filtered.length === 0 ? (
                             <EmptyState
@@ -187,16 +192,17 @@ const MusicPage: React.FC = () => {
                             />
                         ) : (
                             <div className="stagger -mx-1.5 space-y-0.5">
-                                {filtered.map((song, index) => (
+                                {list.visible.map((song, index) => (
                                     <SongCard
                                         key={song.id}
                                         song={song}
-                                        onPlay={() => setQueue(filtered, index)}
+                                        onPlay={() => setQueue(filtered, list.offset + index)}
                                         onEdit={() => setEditingSong(song)}
                                     />
                                 ))}
                             </div>
                         )}
+                        <Pager list={list} />
                     </section>
                 </>
             )}
