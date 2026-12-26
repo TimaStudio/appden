@@ -1,6 +1,6 @@
 import { arrayRemove, arrayUnion, doc, getDoc, updateDoc, where, writeBatch } from 'firebase/firestore'
 import { auth, db } from '@lib/firebase/client'
-import { fetchProfilesMap, getById, getManyByIds, newId, nowIso, queryDocs } from '@lib/firebase/db'
+import { fetchProfilesMap, getById, newId, nowIso, queryDocs } from '@lib/firebase/db'
 import type { Group, GroupMember, GroupRole } from '@/types'
 
 const memberDocId = (groupId: string, userId: string) => `${groupId}_${userId}`
@@ -28,11 +28,6 @@ export const groupsService = {
         return members
             .map((member) => ({ ...member, profile: profiles.get(member.user_id) }))
             .sort((a, b) => a.joined_at.localeCompare(b.joined_at))
-    },
-
-    async getMemberCounts(groupIds: string[]): Promise<Record<string, number>> {
-        const groups = await getManyByIds<Group>('groups', groupIds)
-        return Object.fromEntries(groups.map((group) => [group.id, group.member_ids?.length ?? 0]))
     },
 
     async createGroup(groupData: { name: string; description: string | null; created_by: string }): Promise<Group> {

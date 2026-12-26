@@ -16,6 +16,7 @@ import { Modal } from '@components/ui/Modal'
 import { PageHeader, SectionHeader } from '@components/ui/PageHeader'
 import { useToast } from '@components/ui/Toast'
 import { ROUTES } from '@lib/constants'
+import { errorText } from '@lib/utils'
 
 export default function GroupsPage() {
     const { userId } = useAuth()
@@ -31,14 +32,9 @@ export default function GroupsPage() {
         queryKey: ['my-groups', userId],
         queryFn: () => groupsService.getGroups(userId!),
         enabled: !!userId,
+        staleTime: 60_000,
     })
     const groups = groupsQuery.data ?? []
-
-    const { data: counts = {} } = useQuery({
-        queryKey: ['group-member-counts', groups.map((group) => group.id).join(',')],
-        queryFn: () => groupsService.getMemberCounts(groups.map((group) => group.id)),
-        enabled: groups.length > 0,
-    })
 
     const invitesQuery = useQuery({
         queryKey: ['group-invitations', 'incoming', userId],
@@ -73,9 +69,14 @@ export default function GroupsPage() {
             await refreshMyGroups(accept ? groupId : null)
             void queryClient.invalidateQueries({ queryKey: ['my-groups'] })
             void queryClient.invalidateQueries({ queryKey: ['group-invitations'] })
+            void queryClient.invalidateQueries({ queryKey: ['group', groupId] })
             toast.success(accept ? 'Te has unido al grupo' : 'Invitación rechazada')
         },
-        onError: (err) => toast.error('No se pudo responder a la invitación', err instanceof Error ? err.message : undefined),
+        onError: (err) => {
+            toast.error('No se pudo responder a la invitación', errorText(err))
+            // It may have been cancelled meanwhile: drop it from the list.
+            void queryClient.invalidateQueries({ queryKey: ['group-invitations'] })
+        },
     })
 
     return (
@@ -126,9 +127,13 @@ export default function GroupsPage() {
                 </section>
             ) : null}
 
+            {invitesQuery.error && !invitesQuery.data ? (
+                <ErrorNotice title="No pudimos cargar tus invitaciones" error={invitesQuery.error} onRetry={() => void invitesQuery.refetch()} />
+            ) : null}
+
             {groupsQuery.isLoading ? (
                 <ListSkeleton count={3} />
-            ) : groupsQuery.error ? (
+            ) : groupsQuery.error && !groupsQuery.data ? (
                 <ErrorNotice title="No pudimos cargar tus grupos" error={groupsQuery.error} onRetry={() => void groupsQuery.refetch()} />
             ) : groups.length === 0 ? (
                 <EmptyState
@@ -147,7 +152,7 @@ export default function GroupsPage() {
                     <SectionHeader title="Tus grupos" />
                     <div className="list-group">
                         {groups.map((group) => (
-                            <GroupCard key={group.id} group={group} memberCount={counts[group.id]} isActive={group.id === activeGroup?.id} />
+                            <GroupCard key={group.id} group={group} memberCount={group.member_ids?.length} isActive={group.id === activeGroup?.id} />
                         ))}
                     </div>
                 </section>

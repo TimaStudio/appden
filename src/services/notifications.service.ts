@@ -3,9 +3,11 @@ import { db } from '@lib/firebase/client'
 import { queryDocs } from '@lib/firebase/db'
 import type { AppNotification } from '@/types'
 
+export const NOTIFICATIONS_PAGE = 50
+
 export const notificationsService = {
     async listForUser(userId: string): Promise<AppNotification[]> {
-        return queryDocs<AppNotification>('notifications', where('user_id', '==', userId), orderBy('created_at', 'desc'), limit(50))
+        return queryDocs<AppNotification>('notifications', where('user_id', '==', userId), orderBy('created_at', 'desc'), limit(NOTIFICATIONS_PAGE))
     },
 
     /** Unread count (an aggregation query: billed as a single read). */

@@ -3,12 +3,16 @@ import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
+    CircleDashed,
     CornerDownLeft,
+    FlaskConical,
     Info,
     Keyboard,
     MessageCircle,
     Moon,
     Palette,
+    PartyPopper,
+    Receipt,
     Search,
     Shuffle,
     Upload,
@@ -28,6 +32,8 @@ import { SleepTimerSheet } from '@features/player/components/SleepTimerSheet'
 import { useAdvancedPlayerStore } from '@features/player/player.store'
 import { useActiveGroup } from '@hooks/useActiveGroup'
 import { useIsAppAdmin } from '@hooks/useIsAppAdmin'
+import { usePartyStore } from '@features/visuals/party.store'
+import { DEMO, enterDemo, exitDemo } from '@lib/demo/flag'
 import { ROUTES } from '@lib/constants'
 import { THEME_PRESETS, selectPreset } from '@lib/theme/engine'
 import type { Song } from '@/types'
@@ -198,11 +204,23 @@ const CommandPalette: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                 make('Acciones', 'act:invite', `Invitar a ${activeGroup.name}`, UserPlus, () => navigate(`${ROUTES.GROUP(activeGroup.id)}?invitar=1`), 'amigo miembro enlace')
             )
         }
+        if (hasGroup) {
+            actions.push(
+                make('Acciones', 'act:roulette', 'Girar la ruleta', CircleDashed, () => navigate(ROUTES.ROULETTE), 'doble o nada ronda sorteo quien paga'),
+                make('Acciones', 'act:ticket', 'Ticket del mes', Receipt, () => navigate(`${ROUTES.DEBTS}?ticket=1`), 'wrapped resumen compartir imagen whatsapp')
+            )
+        }
         if (player.currentSong) {
             actions.push(
+                make('Acciones', 'act:party', 'Modo fiesta', PartyPopper, () => usePartyStore.getState().show(), 'pantalla completa tele tv visualizador proyector'),
                 make('Acciones', 'act:sleep', 'Temporizador de sueño', Moon, () => useCommandStore.getState().setSleepOpen(true), 'dormir apagar pausar minutos sleep timer')
             )
         }
+        actions.push(
+            DEMO
+                ? make('Acciones', 'act:demo', 'Salir de la demo', FlaskConical, exitDemo, 'demostracion ejemplo')
+                : make('Acciones', 'act:demo', 'Ver la demo', FlaskConical, enterDemo, 'demostracion ejemplo portfolio enseñar datos inventados')
+        )
         actions.push(make('Acciones', 'act:keys', 'Atajos de teclado', Keyboard, () => useCommandStore.getState().setShortcutsOpen(true), 'shortcuts teclas ayuda'))
         for (const theme of THEME_PRESETS) {
             actions.push(make('Acciones', `act:theme:${theme.id}`, `Tema ${theme.label}`, Palette, () => selectPreset(theme.id), 'tema color apariencia paleta'))

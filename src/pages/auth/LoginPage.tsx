@@ -9,6 +9,7 @@ import { useAuthStore } from '@app/store/auth.store'
 import { loginSchema, type LoginFormData } from '@lib/validators'
 import { useToast } from '@components/ui/Toast'
 import { AuthShell, PasswordInput } from '@components/layout/AuthShell'
+import { enterDemo } from '@lib/demo/flag'
 import { ROUTES } from '@lib/constants'
 import { useAuth } from '@hooks/useAuth'
 
@@ -82,7 +83,10 @@ const LoginPage: React.FC = () => {
                     <Link to={ROUTES.REGISTER} className="font-semibold text-brand-300">
                         Regístrate
                     </Link>
-                    <div className="mt-6">
+                    <div className="mt-6 flex flex-col items-center">
+                        <button type="button" onClick={enterDemo} className="btn-ghost font-semibold">
+                            Ver una demo sin cuenta
+                        </button>
                         <button
                             type="button"
                             onClick={handleRepairLocalState}

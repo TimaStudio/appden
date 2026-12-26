@@ -1,13 +1,14 @@
 import React, { useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, CheckCircle, PlusCircle } from 'lucide-react'
+import { ArrowLeft, BellRing, CheckCircle, PlusCircle } from 'lucide-react'
 import { debtsService } from '@services/debts.service'
 import { useAuth } from '@hooks/useAuth'
 import { useActiveGroup } from '@hooks/useActiveGroup'
 import { useToast } from '@components/ui/Toast'
 import { Avatar } from '@components/common/Avatar'
 import { DebtAutomationPanel } from '@components/debts/DebtAutomationPanel'
+import { ReminderSheet } from '@features/group-life/components/ReminderSheet'
 import { ConfirmDialog } from '@components/ui/ConfirmDialog'
 import { formatMoney, formatDate, formatRelative, getDebtProgress } from '@lib/utils'
 import { DEBT_STATUS_LABELS } from '@lib/constants'
@@ -24,6 +25,7 @@ const DebtDetailPage: React.FC = () => {
     const queryClient = useQueryClient()
     const [showPaymentForm, setShowPaymentForm] = useState(false)
     const [showMarkPaid, setShowMarkPaid] = useState(false)
+    const [showReminder, setShowReminder] = useState(false)
     const [receiptFile, setReceiptFile] = useState<File | null>(null)
 
     const { data: debt, isLoading } = useQuery({
@@ -166,6 +168,12 @@ const DebtDetailPage: React.FC = () => {
                             Registrar pago
                         </button>
                     )}
+                    {userId === debt.creditor_id && (
+                        <button onClick={() => setShowReminder(true)} className="btn-secondary flex-1">
+                            <BellRing className="w-4 h-4" />
+                            Recordar
+                        </button>
+                    )}
                     {(userId === debt.creditor_id || userId === debt.debtor_id) && (
                         <button onClick={() => setShowMarkPaid(true)} className="btn-primary flex-1">
                             <CheckCircle className="w-4 h-4" />
@@ -174,6 +182,8 @@ const DebtDetailPage: React.FC = () => {
                     )}
                 </div>
             )}
+
+            {showReminder ? <ReminderSheet debt={debt} onClose={() => setShowReminder(false)} /> : null}
 
             {/* Payment form */}
             {showPaymentForm && (

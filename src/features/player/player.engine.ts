@@ -1,5 +1,6 @@
 import type { PlayerMetrics, PlayerSong } from '@features/player/player.types'
 import { coverAt } from '@lib/images'
+import { STORAGE_URL } from '@lib/storage/r2'
 import { clamp, getBufferedRatio } from '@features/player/utils/audioUtils'
 
 type EngineCallbacks = {
@@ -35,6 +36,20 @@ export class AdvancedPlayerEngine {
     private unlocking = false
     private playToken = 0
     private mediaHandlers: MediaSessionHandlers | null = null
+    /**
+     * The visualiser can only read our files if they are requested with CORS, and only browsers
+     * with captureStream() need it: Safari never gets the attribute.
+     */
+    private readonly canCapture = typeof HTMLMediaElement !== 'undefined' && 'captureStream' in HTMLMediaElement.prototype
+    /** The server refused a CORS request that worked without it: do not ask again in this session. */
+    private corsRefused = false
+    /** Reloading the same track without CORS; the reset in between must not reach the store. */
+    private retryingWithoutCors = false
+    /** Some track did load with CORS, so a later failure is the network and not a refusal. */
+    private corsWorked = false
+    private requestedStart = 0
+    /** Seek waiting for the metadata of the current track. */
+    private pendingSeek: (() => void) | null = null
 
     constructor() {
         this.audio = typeof Audio !== 'undefined' ? new Audio() : ({} as HTMLAudioElement)
@@ -51,6 +66,7 @@ export class AdvancedPlayerEngine {
         this.audio.addEventListener('pause', this.handlePause)
         this.audio.addEventListener('ended', this.handleEnded)
         this.audio.addEventListener('error', this.handleError)
+        this.audio.addEventListener('loadedmetadata', this.noteCorsWorks)
         for (const event of ['timeupdate', 'durationchange', 'loadedmetadata', 'progress', 'seeked', 'emptied']) {
             this.audio.addEventListener(event, this.emitMetrics)
         }
@@ -82,12 +98,16 @@ export class AdvancedPlayerEngine {
         await this.initialize()
         const token = ++this.playToken
         this.unlocking = false
+        this.endCorsRetry()
+        this.dropPendingSeek()
+        this.requestedStart = startAt
         this.currentSong = song
         this.updateMediaSessionMetadata(song)
 
         // A failed element has to reload even if the URL is the same.
         const sourceChanged = this.audio.getAttribute('src') !== song.audio_url || !!this.audio.error
         if (sourceChanged) {
+            this.setRequestMode(song.audio_url)
             this.audio.src = song.audio_url
             this.audio.load()
         }
@@ -121,6 +141,11 @@ export class AdvancedPlayerEngine {
         if (!Number.isFinite(duration) || duration <= 0) return
         this.audio.currentTime = clamp(time, 0, duration)
         this.emitMetrics()
+    }
+
+    /** Read-only access for the visualiser. */
+    getMediaElement(): HTMLAudioElement | null {
+        return typeof Audio === 'undefined' ? null : this.audio
     }
 
     getCurrentSong(): PlayerSong | null {
@@ -182,6 +207,8 @@ export class AdvancedPlayerEngine {
         this.audio.removeEventListener('pause', this.handlePause)
         this.audio.removeEventListener('ended', this.handleEnded)
         this.audio.removeEventListener('error', this.handleError)
+        this.audio.removeEventListener('loadedmetadata', this.noteCorsWorks)
+        this.dropPendingSeek()
         document.removeEventListener('visibilitychange', this.applyMediaSessionHandlers)
         this.currentSong = null
         this.initialized = false
@@ -215,8 +242,54 @@ export class AdvancedPlayerEngine {
             })
     }
 
+    private setRequestMode(url: string): void {
+        if (!this.canCapture) return
+        const useCors = !this.corsRefused && url.startsWith(`${STORAGE_URL}/`)
+        if (useCors === this.audio.hasAttribute('crossorigin')) return
+        if (useCors) this.audio.crossOrigin = 'anonymous'
+        else this.audio.removeAttribute('crossorigin')
+    }
+
+    /** Second chance for a track that failed to load with CORS. Returns false if it does not apply. */
+    private retryWithoutCors(): boolean {
+        if (!this.audio.hasAttribute('crossorigin')) return false
+        const token = ++this.playToken
+        const wasPlaying = !this.audio.paused
+        const position = this.audio.currentTime || this.requestedStart
+
+        this.retryingWithoutCors = true
+        this.audio.removeAttribute('crossorigin')
+        this.audio.load()
+        this.audio.addEventListener('loadedmetadata', this.handleCorsRetryLoaded, { once: true })
+        if (position > 0) this.seekWhenReady(position)
+        if (wasPlaying) void this.safePlay(token)
+        return true
+    }
+
+    private readonly handleCorsRetryLoaded = () => {
+        this.corsRefused = !this.corsWorked
+        this.retryingWithoutCors = false
+    }
+
+    private readonly noteCorsWorks = () => {
+        if (this.audio.hasAttribute('crossorigin')) this.corsWorked = true
+    }
+
+    private endCorsRetry(): void {
+        this.retryingWithoutCors = false
+        this.audio.removeEventListener('loadedmetadata', this.handleCorsRetryLoaded)
+    }
+
+    /** A seek left over from another track would start the next one halfway. */
+    private dropPendingSeek(): void {
+        if (this.pendingSeek) this.audio.removeEventListener('loadedmetadata', this.pendingSeek)
+        this.pendingSeek = null
+    }
+
     private seekWhenReady(time: number): void {
+        this.dropPendingSeek()
         const apply = () => {
+            this.pendingSeek = null
             const duration = Number.isFinite(this.audio.duration) ? this.audio.duration : time
             this.audio.currentTime = clamp(time, 0, duration)
         }
@@ -224,6 +297,7 @@ export class AdvancedPlayerEngine {
             apply()
             return
         }
+        this.pendingSeek = apply
         this.audio.addEventListener('loadedmetadata', apply, { once: true })
     }
 
@@ -264,7 +338,7 @@ export class AdvancedPlayerEngine {
     }
 
     private readonly emitMetrics = () => {
-        if (this.unlocking || !this.currentSong) return
+        if (this.unlocking || this.retryingWithoutCors || !this.currentSong) return
         this.callbacks.onMetrics?.(this.getCurrentMetrics())
         if (typeof navigator !== 'undefined' && 'mediaSession' in navigator && 'setPositionState' in navigator.mediaSession) {
             const { currentTime, duration } = this.getCurrentMetrics()
@@ -298,6 +372,8 @@ export class AdvancedPlayerEngine {
 
     private readonly handleError = () => {
         if (this.unlocking || !this.currentSong || !this.audio.getAttribute('src')) return
+        if (this.retryWithoutCors()) return
+        this.endCorsRetry()
         this.callbacks.onPlaybackState?.(false)
         this.callbacks.onError?.('No se pudo cargar el audio. Puede que el enlace haya caducado.')
     }

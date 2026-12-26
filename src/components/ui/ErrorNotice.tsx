@@ -1,6 +1,6 @@
 import React from 'react'
 import { AlertCircle, RotateCw } from 'lucide-react'
-import { cn } from '@lib/utils'
+import { cn, errorText } from '@lib/utils'
 
 interface ErrorNoticeProps {
     title?: string
@@ -18,7 +18,7 @@ export const ErrorNotice: React.FC<ErrorNoticeProps> = ({
     onRetry,
     className,
 }) => {
-    const detail = message ?? (error instanceof Error ? error.message : typeof error === 'object' && error && 'message' in error ? String((error as { message: unknown }).message) : null)
+    const detail = message ?? errorText(error)
 
     return (
         <div role="alert" className={cn('notice-error flex items-start gap-3', className)}>

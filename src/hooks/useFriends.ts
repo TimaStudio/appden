@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '@hooks/useAuth'
 import { useToast } from '@components/ui/Toast'
 import { friendsService, type FriendRelation } from '@services/friends.service'
+import { errorText } from '@lib/utils'
 import type { FriendRequest, Profile } from '@/types'
 
 type PersonLike = Pick<Profile, 'id' | 'display_name'> & Partial<Pick<Profile, 'username' | 'avatar_url'>>
@@ -15,7 +16,6 @@ export const friendsKeys = {
 }
 
 const firstName = (name?: string | null) => (name ?? '').trim().split(/\s+/)[0] || 'Esa persona'
-const errorText = (error: unknown) => (error instanceof Error ? error.message : undefined)
 
 function useIncomingQuery() {
     const { userId } = useAuth()
@@ -34,7 +34,10 @@ export function useFriendRequestsCount(): number {
     return useIncomingQuery().data?.length ?? 0
 }
 
-/** My friends plus pending requests in both directions, with a relation lookup. */
+/**
+ * My friends plus pending requests in both directions, with a relation lookup.
+ * Friends and requests load and fail separately: a problem with one never hides the other.
+ */
 export function useFriends() {
     const { userId } = useAuth()
     const incomingQuery = useIncomingQuery()
@@ -63,6 +66,9 @@ export function useFriends() {
         return ids
     }, [friends, userId])
 
+    const requestsLoading = incomingQuery.isLoading || outgoingQuery.isLoading
+    const loading = friendsQuery.isLoading || requestsLoading
+
     const relationOf = useCallback(
         (otherId: string): FriendRelation => {
             if (otherId === userId) return { kind: 'self' }
@@ -72,9 +78,9 @@ export function useFriends() {
             if (received) return { kind: 'incoming', request: received }
             const sent = outgoing.find((request) => request.to_user_id === otherId)
             if (sent) return { kind: 'outgoing', request: sent }
-            return { kind: 'none' }
+            return { kind: loading ? 'unknown' : 'none' }
         },
-        [friends, incoming, outgoing, userId]
+        [friends, incoming, outgoing, userId, loading]
     )
 
     return {
@@ -83,9 +89,13 @@ export function useFriends() {
         outgoing,
         friendIds,
         relationOf,
-        isLoading: friendsQuery.isLoading || incomingQuery.isLoading || outgoingQuery.isLoading,
-        error: friendsQuery.error ?? incomingQuery.error ?? outgoingQuery.error ?? null,
-        refetch: () => Promise.all([friendsQuery.refetch(), incomingQuery.refetch(), outgoingQuery.refetch()]),
+        isLoading: friendsQuery.isLoading,
+        // With data on screen, a failed background refresh is not worth an error page.
+        error: friendsQuery.data ? null : friendsQuery.error,
+        refetch: friendsQuery.refetch,
+        requestsLoading,
+        requestsError: (incomingQuery.data ? null : incomingQuery.error) ?? (outgoingQuery.data ? null : outgoingQuery.error),
+        refetchRequests: () => Promise.all([incomingQuery.refetch(), outgoingQuery.refetch()]),
     }
 }
 

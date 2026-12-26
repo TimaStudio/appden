@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import { MotionConfig, motion } from 'framer-motion'
 import { Bell, ChevronLeft, ChevronRight } from 'lucide-react'
+import { DemoBanner } from '@components/layout/DemoBanner'
 import { BottomNav } from '@components/layout/Navigation'
 import { GroupSwitcher } from '@components/layout/GroupSwitcher'
 import { PageSkeleton } from '@components/layout/RouteFallback'
@@ -18,10 +19,14 @@ import { useAdvancedPlayerStore } from '@features/player/player.store'
 import { pushService } from '@services/push.service'
 import { MiniPlayer } from '@features/player/components/MiniPlayer'
 import { FullPlayer } from '@features/player/components/FullPlayer'
-import { useDominantColor } from '@features/player/hooks/useDominantColor'
+import { useCoverPalette } from '@features/visuals/coverPalette'
+import { usePartyStore } from '@features/visuals/party.store'
 import { CommandHost, SearchTrigger } from '@features/command/CommandHost'
 import { ROUTES } from '@lib/constants'
+import { useTheme } from '@lib/theme/engine'
 import { cn } from '@lib/utils'
+
+const PartyMode = React.lazy(() => import('@features/visuals/PartyMode'))
 
 const pageTransition = { duration: 0.24, ease: [0.32, 0.72, 0, 1] } as const
 
@@ -37,6 +42,7 @@ export const AppLayout: React.FC = () => {
     const isDesktop = useMediaQuery('(min-width: 1024px)')
     const sidebarCollapsed = useShellStore((state) => state.sidebarCollapsed)
     const history = useHistoryNav()
+    const partyOpen = usePartyStore((state) => state.open)
 
     const hasPlayer = useAdvancedPlayerStore((state) => !!state.currentSong)
     const lastError = useAdvancedPlayerStore((state) => state.lastError)
@@ -168,6 +174,7 @@ export const AppLayout: React.FC = () => {
                     className="relative h-full overflow-y-auto overflow-x-hidden overscroll-y-contain transition-[margin-left] duration-300 ease-[var(--shell-ease)] md:ml-[var(--sidebar-w)]"
                 >
                     <main className="relative min-h-full overflow-x-clip pb-[calc(var(--dock-h)+var(--mini-h)+1.5rem)] pt-header">
+                        <DemoBanner />
                         <React.Suspense fallback={<PageSkeleton />}>
                             <motion.div
                                 key={location.pathname}
@@ -185,17 +192,26 @@ export const AppLayout: React.FC = () => {
                 <BottomNav />
                 <FullPlayer />
                 <CommandHost />
+                {partyOpen ? (
+                    <React.Suspense fallback={null}>
+                        <PartyMode />
+                    </React.Suspense>
+                ) : null}
             </div>
         </MotionConfig>
     )
 }
 
-/** The shell backdrop takes the colour of the cover that is playing, and dims when paused. */
+/** The shell backdrop takes the colours of the cover that is playing, and dims when paused. */
 const ShellAmbient: React.FC = () => {
     const coverUrl = useAdvancedPlayerStore((state) => state.currentSong?.cover_url)
+    const songId = useAdvancedPlayerStore((state) => state.currentSong?.id)
     const isPlaying = useAdvancedPlayerStore((state) => state.isPlaying)
     const isFullPlayer = useAdvancedPlayerStore((state) => state.isFullPlayer)
-    const tint = useDominantColor(coverUrl)
+    const partyOpen = usePartyStore((state) => state.open)
+    const palette = useCoverPalette(coverUrl, songId)
+    useTheme() // Re-reads data-mono when the theme changes.
+    const colourless = document.documentElement.dataset.mono === 'on'
 
     // Lets CSS pause the backdrop animation while the full player covers it.
     useEffect(() => {
@@ -205,7 +221,7 @@ const ShellAmbient: React.FC = () => {
         }
     }, [isFullPlayer])
 
-    return <AmbientBackground tint={tint} tintLevel={isPlaying ? 'on' : 'dim'} />
+    return <AmbientBackground palette={colourless ? null : palette} playing={isPlaying} suspended={isFullPlayer || partyOpen} />
 }
 
 /**

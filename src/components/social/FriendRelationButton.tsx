@@ -14,6 +14,7 @@ export const FriendRelationButton: React.FC<{ person: PersonSummary; relation: F
 
     switch (relation.kind) {
         case 'self':
+        case 'unknown':
             return null
         case 'friend':
             return (

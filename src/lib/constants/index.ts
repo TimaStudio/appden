@@ -2,6 +2,8 @@
 // APP CONSTANTS
 // ============================================================
 
+import { storageNamespace } from '@lib/demo/flag'
+
 export const APP_NAME = 'The Appden'
 
 // File size limits (bytes)
@@ -60,8 +62,8 @@ export const DEFAULT_PAGE_SIZE = 20
 
 // Local storage keys
 export const STORAGE_KEYS = {
-    ACTIVE_GROUP: 'appden:active-group',
-    PLAYER_VOLUME: 'appden:player-volume',
+    ACTIVE_GROUP: `${storageNamespace}:active-group`,
+    PLAYER_VOLUME: `${storageNamespace}:player-volume`,
 } as const
 
 // Routes
@@ -94,6 +96,7 @@ export const ROUTES = {
     REPORT_DETAIL: (id: string) => `/reports/${id}`,
     DEBTS: '/debts',
     DEBT: (id: string) => `/debts/${id}`,
+    ROULETTE: '/debts/ruleta',
     FILES: '/files',
     STORAGE: '/storage',
     SHARED: (token: string) => `/shared/${token}`,

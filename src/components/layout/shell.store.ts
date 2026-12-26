@@ -1,6 +1,7 @@
+import { storageNamespace } from '@lib/demo/flag'
 import { create } from 'zustand'
 
-const SIDEBAR_KEY = 'appden:sidebar-collapsed'
+const SIDEBAR_KEY = `${storageNamespace}:sidebar-collapsed`
 
 function readCollapsed(): boolean {
     try {

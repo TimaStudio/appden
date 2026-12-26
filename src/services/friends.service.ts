@@ -1,16 +1,17 @@
-import { deleteDoc, doc, getDoc, limit, setDoc, where, writeBatch } from 'firebase/firestore'
+import { deleteDoc, doc, getDoc, setDoc, where, writeBatch } from 'firebase/firestore'
 import { db } from '@lib/firebase/client'
 import {
     displayNameOf,
     fetchProfilesMap,
-    getManyByIds,
+    getById,
+    listAllProfiles,
     miniProfile,
     nowIso,
     queryDocs,
     sendNotifications,
 } from '@lib/firebase/db'
 import { matchesProfile } from '@services/profile.service'
-import type { FriendRequest, Friendship, Group, Profile } from '@/types'
+import type { FriendRequest, Friendship, Profile } from '@/types'
 
 /**
  * Global friendships: `friend_requests/{from}_{to}` and `friendships/{userA}_{userB}`
@@ -24,6 +25,8 @@ export type FriendRelation =
     | { kind: 'incoming'; request: FriendRequest }
     | { kind: 'outgoing'; request: FriendRequest }
     | { kind: 'none' }
+    /** Still loading: do not offer "Añadir" to somebody who may already be a friend. */
+    | { kind: 'unknown' }
 
 const orderedPair = (a: string, b: string) => (a < b ? { userA: a, userB: b } : { userA: b, userB: a })
 const requestId = (from: string, to: string) => `${from}_${to}`
@@ -41,10 +44,8 @@ async function withProfiles(requests: FriendRequest[]): Promise<FriendRequest[]>
     }))
 }
 
-async function readRequest(id: string): Promise<FriendRequest | null> {
-    const snap = await getDoc(doc(db, 'friend_requests', id)).catch(() => null)
-    return snap?.exists() ? ({ id: snap.id, ...snap.data() } as FriendRequest) : null
-}
+// A failed read must not pass for "there is no request".
+const readRequest = (id: string) => getById<FriendRequest>('friend_requests', id)
 
 const byNewest = (a: { created_at: string }, b: { created_at: string }) => b.created_at.localeCompare(a.created_at)
 
@@ -63,31 +64,22 @@ export const friendsService = {
         const rows = await queryDocs<Friendship>('friendships', where('participants', 'array-contains', userId))
         const profiles = await fetchProfilesMap(rows.map((row) => (row.user_a === userId ? row.user_b : row.user_a)))
         return rows
-            .map((row) => ({ ...row, friend_profile: miniProfile(profiles.get(row.user_a === userId ? row.user_b : row.user_a)) }))
+            .map((row) => {
+                const friendId = row.user_a === userId ? row.user_b : row.user_a
+                // A friend whose profile could not be read stays in the list, without a name.
+                return { ...row, friend_profile: miniProfile(profiles.get(friendId)) ?? { id: friendId, display_name: 'Usuario', username: null, avatar_url: null } }
+            })
             .sort((a, b) => (a.friend_profile?.display_name ?? '').localeCompare(b.friend_profile?.display_name ?? '', 'es'))
-    },
-
-    /** Groups shared with each friend among the viewer's groups. Returns friendId -> groupIds. */
-    async listMutualGroups(myGroupIds: string[], friendIds: string[]): Promise<Record<string, string[]>> {
-        if (myGroupIds.length === 0 || friendIds.length === 0) return {}
-        const groups = await getManyByIds<Group>('groups', myGroupIds)
-        const result: Record<string, string[]> = {}
-        for (const group of groups) {
-            for (const friendId of friendIds) {
-                if (group.member_ids?.includes(friendId)) result[friendId] = [...(result[friendId] ?? []), group.id]
-            }
-        }
-        return result
     },
 
     /** People search by name or @username. Excludes the viewer and accounts pending approval. */
     async searchPeople(query: string, currentUserId: string): Promise<Profile[]> {
         const term = query.trim().replace(/^@+/, '').slice(0, 40)
         if (term.length < 2) return []
-        const profiles = await queryDocs<Profile>('profiles', limit(500))
+        const profiles = await listAllProfiles()
         return profiles
             .filter((profile) => profile.id !== currentUserId && profile.is_approved !== false && matchesProfile(profile, term))
-            .sort((a, b) => a.display_name.localeCompare(b.display_name, 'es'))
+            .sort((a, b) => (a.display_name ?? '').localeCompare(b.display_name ?? '', 'es'))
             .slice(0, 20)
     },
 
@@ -100,10 +92,10 @@ export const friendsService = {
         if (viewerUserId === otherUserId) return { kind: 'self' }
 
         const [friendshipSnap, requests] = await Promise.all([
-            getDoc(doc(db, 'friendships', friendshipId(viewerUserId, otherUserId))).catch(() => null),
+            getDoc(doc(db, 'friendships', friendshipId(viewerUserId, otherUserId))),
             this.getRequestsBetween(viewerUserId, otherUserId),
         ])
-        if (friendshipSnap?.exists()) return { kind: 'friend', friendship: { id: friendshipSnap.id, ...friendshipSnap.data() } as Friendship }
+        if (friendshipSnap.exists()) return { kind: 'friend', friendship: { id: friendshipSnap.id, ...friendshipSnap.data() } as Friendship }
 
         const pending = requests.find((request) => request.status === 'pending')
         if (pending?.to_user_id === viewerUserId) return { kind: 'incoming', request: pending }

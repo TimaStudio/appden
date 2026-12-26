@@ -4,6 +4,7 @@ import { App } from './App'
 import './styles/theme-scales.css'
 import './styles/globals.css'
 import './styles/themes.css'
+import { DEMO } from './lib/demo/flag'
 import { initTheme } from './lib/theme/engine'
 
 initTheme()
@@ -22,8 +23,14 @@ if (import.meta.env.DEV && 'serviceWorker' in navigator) {
     })
 }
 
-ReactDOM.createRoot(document.getElementById('root')!).render(
-    <React.StrictMode>
-        <App />
-    </React.StrictMode>
-)
+async function start(): Promise<void> {
+    // The sample data has to be in place before any page asks for it.
+    if (DEMO) await import('./lib/demo/boot')
+    ReactDOM.createRoot(document.getElementById('root')!).render(
+        <React.StrictMode>
+            <App />
+        </React.StrictMode>
+    )
+}
+
+void start()

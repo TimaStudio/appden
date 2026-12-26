@@ -1,6 +1,7 @@
 // Theme engine: derives every CSS token from a theme's seeds, applies it to <html>,
 // persists the choice on this device and exposes it to React.
 
+import { storageNamespace } from '@lib/demo/flag'
 import { useSyncExternalStore } from 'react'
 import { BLACK, WHITE, contrast, ensureContrast, hexToRgb, isHexColor, luminance, mix, rgbToHex, triplet, type Rgb } from './color'
 import { DEFAULT_THEME_ID, FONT_PAIRS, THEME_PRESETS, findFontPair, findPreset, type ThemeConfig, type ThemeSeeds, type ThemeStyle } from './themes'
@@ -20,10 +21,10 @@ export interface ResolvedTheme extends ThemeConfig {
     mode: ThemeMode
 }
 
-const STORAGE_KEY = 'appden:theme'
-const LEGACY_PALETTE_KEY = 'appden:palette'
+const STORAGE_KEY = `${storageNamespace}:theme`
+const LEGACY_PALETTE_KEY = `${storageNamespace}:palette`
 /** Read by the inline boot script in index.html to paint the right background before JS loads. */
-const BOOT_KEY = 'appden:theme-boot'
+const BOOT_KEY = `${storageNamespace}:theme-boot`
 const LEGACY_IDS: Record<string, string> = { orange: 'naranja', green: 'guarida', violet: 'ultravioleta', mono: 'mono' }
 const STYLES: ThemeStyle[] = ['guarida', 'aqua', 'neon', 'tape', 'brutal', 'deco', 'sticker', 'soft', 'plain']
 

@@ -28,7 +28,14 @@ export function useRefreshMyGroups() {
     return useCallback(async (preferGroupId?: string | null): Promise<Group[]> => {
         const userId = useAuthStore.getState().user?.id
         if (!userId) return []
-        const groups = await groupsService.getMyGroups(userId)
+        let groups: Group[]
+        try {
+            groups = await groupsService.getMyGroups(userId)
+        } catch (error) {
+            // Whatever led here (creating, joining, leaving) is already saved and must not look failed.
+            console.warn('[Groups] No se pudieron recargar los grupos:', error)
+            return []
+        }
         const { activeGroup, setMyGroups, setActiveGroup } = useGroupStore.getState()
         setMyGroups(groups)
 

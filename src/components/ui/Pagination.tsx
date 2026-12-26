@@ -1,3 +1,4 @@
+import { storageNamespace } from '@lib/demo/flag'
 import React, { useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { create } from 'zustand'
@@ -11,7 +12,7 @@ const PAGE_SIZES = [DEFAULT_PAGE_SIZE, 50, 0] as const
 /** How many songs each list shows, remembered on the device and shared by all lists. */
 const usePageSize = create<{ pageSize: number; setPageSize: (pageSize: number) => void }>()(
     persist((set) => ({ pageSize: DEFAULT_PAGE_SIZE, setPageSize: (pageSize) => set({ pageSize }) }), {
-        name: 'appden:list-page-size',
+        name: `${storageNamespace}:list-page-size`,
     })
 )
 

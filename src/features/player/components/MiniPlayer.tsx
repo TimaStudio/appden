@@ -5,6 +5,7 @@ import {
     ListMusic,
     Maximize2,
     Mic2,
+    PartyPopper,
     Repeat,
     Repeat1,
     Shuffle,
@@ -22,8 +23,11 @@ import { SleepTimerButton } from '@features/player/components/SleepTimer'
 import { nextRepeatMode, repeatLabel } from '@features/player/components/PlayerControls'
 import { ProgressBar } from '@features/player/components/ProgressBar'
 import { QueuePanel } from '@features/player/components/QueuePanel'
+import { TitleBadge } from '@features/group-life/components/TitleBadge'
+import { getSongMemberCredits } from '@features/music/utils/library'
 import { useAdvancedPlayerStore } from '@features/player/player.store'
 import { useDominantColor } from '@features/player/hooks/useDominantColor'
+import { usePartyStore } from '@features/visuals/party.store'
 import { useFavoriteToggle } from '@hooks/useFavoriteToggle'
 import { useMediaQuery } from '@hooks/useMediaQuery'
 import { ROUTES } from '@lib/constants'
@@ -66,7 +70,7 @@ const PhoneMiniPlayer: React.FC = () => {
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.22, ease: 'easeOut' }}
-            className="fixed inset-x-0 bottom-[calc(var(--dock-h)+0.375rem)] z-[70] px-2 safe-left safe-right"
+            className="fixed inset-x-0 bottom-[calc(var(--dock-h)+0.375rem)] z-[70] pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))]"
         >
             <div
                 className="mini-player relative mx-auto h-16 w-full max-w-xl overflow-hidden rounded-2xl border border-white/10 shadow-[0_16px_50px_rgba(0,0,0,0.55)] backdrop-blur-2xl"
@@ -91,7 +95,10 @@ const PhoneMiniPlayer: React.FC = () => {
                         <Cover src={currentSong.cover_url} alt="" seed={currentSong.id} className="h-12 w-12 rounded-xl" iconClassName="h-4 w-4" />
                         <span key={currentSong.id} className="lcd min-w-0 flex-1">
                             <span className="block truncate text-sm font-semibold text-white">{currentSong.title}</span>
-                            <span className="block truncate text-xs text-white/60">{currentSong.artist_name}</span>
+                            <span className="flex items-center gap-1.5">
+                                <span className="truncate text-xs text-white/60">{currentSong.artist_name}</span>
+                                <TitleBadge compact userId={getSongMemberCredits(currentSong)[0]?.profileId} className="!p-0.5" />
+                            </span>
                         </span>
                     </motion.button>
 
@@ -147,6 +154,7 @@ const PlayerBar: React.FC = () => {
     const toggleQueuePanel = useAdvancedPlayerStore((state) => state.toggleQueuePanel)
     const tint = useDominantColor(currentSong?.cover_url)
     const favorite = useFavoriteToggle(currentSong?.id, currentSong?.is_favorite)
+    const showParty = usePartyStore((state) => state.show)
 
     // Space toggles playback anywhere outside text fields (the full player handles it while open).
     useEffect(() => {
@@ -209,7 +217,10 @@ const PlayerBar: React.FC = () => {
                             >
                                 {currentSong.title}
                             </button>
-                            <p className="truncate text-xs text-white/55">{currentSong.artist_name}</p>
+                            <p className="flex items-center gap-1.5">
+                                <span className="truncate text-xs text-white/55">{currentSong.artist_name}</span>
+                                <TitleBadge compact userId={getSongMemberCredits(currentSong)[0]?.profileId} className="!p-0.5" />
+                            </p>
                         </div>
                         <button
                             type="button"
@@ -274,7 +285,7 @@ const PlayerBar: React.FC = () => {
                         <button
                             type="button"
                             onClick={() => navigate(ROUTES.SONG(currentSong.id))}
-                            className="icon-btn hidden h-9 w-9 text-white/60 xl:inline-grid"
+                            className="icon-btn hidden h-9 w-9 text-white/60 2xl:inline-grid"
                             aria-label="Letra y comentarios"
                             title="Letra y comentarios"
                         >
@@ -313,6 +324,9 @@ const PlayerBar: React.FC = () => {
                                 aria-label="Volumen"
                             />
                         </div>
+                        <button type="button" onClick={showParty} className="icon-btn hidden h-9 w-9 text-white/60 xl:inline-grid" aria-label="Modo fiesta" title="Modo fiesta">
+                            <PartyPopper className="h-[18px] w-[18px]" />
+                        </button>
                         <button type="button" onClick={openFull} className="icon-btn h-9 w-9 text-white/60" aria-label="Pantalla completa" title="Pantalla completa">
                             <Maximize2 className="h-[18px] w-[18px]" />
                         </button>

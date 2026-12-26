@@ -18,7 +18,10 @@ import { ErrorNotice } from '@components/ui/ErrorNotice'
 import { DebtCardSkeleton, ListSkeleton } from '@components/ui/LoadingSkeleton'
 import { PageHeader } from '@components/ui/PageHeader'
 import { Tabs } from '@components/ui/Tabs'
+import { TribunalPanel } from '@features/group-life/components/TribunalPanel'
 import { cn } from '@lib/utils'
+
+const TicketSheet = React.lazy(() => import('@features/visuals/ticket/TicketSheet').then((module) => ({ default: module.TicketSheet })))
 
 type Filter = 'open' | 'mine' | 'paid' | 'all'
 
@@ -29,6 +32,9 @@ const DebtsPage: React.FC = () => {
     const [showForm, setShowForm] = useState(searchParams.get('nueva') === '1')
     const [showSplitCalculator, setShowSplitCalculator] = useState(false)
     const [filter, setFilter] = useState<Filter>('open')
+    const [ticketOpen, setTicketOpen] = useState(false)
+    // The search palette can ask for the ticket while this page is already open.
+    const showTicket = ticketOpen || searchParams.get('ticket') === '1'
 
     const { data: debts, isLoading, error, refetch } = useQuery({
         queryKey: ['debts', groupId],
@@ -73,6 +79,14 @@ const DebtsPage: React.FC = () => {
         }
     }
 
+    const closeTicket = () => {
+        setTicketOpen(false)
+        if (searchParams.has('ticket')) {
+            searchParams.delete('ticket')
+            setSearchParams(searchParams, { replace: true })
+        }
+    }
+
     // Same list as the cards below: the balance can never disagree with what is shown.
     const balances = useMemo(() => computeMyBalances(debts ?? [], userId), [debts, userId])
 
@@ -98,6 +112,8 @@ const DebtsPage: React.FC = () => {
             ) : (
                 <>
                     <BalanceCard balances={balances} isLoading={isLoading} onSplit={() => setShowSplitCalculator(true)} />
+
+                    {debts ? <TribunalPanel debts={debts} onTicket={() => setTicketOpen(true)} /> : null}
 
                     <Tabs
                         active={filter}
@@ -155,6 +171,11 @@ const DebtsPage: React.FC = () => {
                 </>
             )}
 
+            {showTicket ? (
+                <React.Suspense fallback={null}>
+                    <TicketSheet open onClose={closeTicket} />
+                </React.Suspense>
+            ) : null}
             {showForm ? <DebtForm onClose={closeForm} /> : null}
             {showSplitCalculator ? <DebtSplitCalculator onClose={() => setShowSplitCalculator(false)} /> : null}
         </div>

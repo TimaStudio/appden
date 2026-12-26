@@ -38,7 +38,7 @@ export const GroupInvitationsPanel: React.FC<GroupInvitationsPanelProps> = ({ gr
     const { userId } = useAuth()
     const queryClient = useQueryClient()
     const toast = useToast()
-    const { friends, friendIds, isLoading: loadingFriends } = useFriends()
+    const { friends, friendIds, isLoading: loadingFriends, error: friendsError, refetch: refetchFriends } = useFriends()
     const [query, setQuery] = React.useState('')
     const term = useDebouncedValue(query.trim(), 300)
     const searching = term.replace(/^@+/, '').length >= 2
@@ -115,6 +115,8 @@ export const GroupInvitationsPanel: React.FC<GroupInvitationsPanelProps> = ({ gr
                 <Heading>Tus amigos</Heading>
                 {loadingFriends ? (
                     <ListSkeleton count={2} />
+                ) : friendsError ? (
+                    <ErrorNotice title="No pudimos cargar tus amigos" error={friendsError} onRetry={() => void refetchFriends()} />
                 ) : friends.length === 0 ? (
                     <p className="card px-4 py-3 text-sm text-gray-400">
                         Cuando tengas amigos en The Appden podrás invitarlos aquí con un toque.{' '}

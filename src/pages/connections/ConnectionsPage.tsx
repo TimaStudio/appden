@@ -19,6 +19,7 @@ import { useActiveGroup } from '@hooks/useActiveGroup'
 import { useDebouncedValue } from '@hooks/useDebouncedValue'
 import { useFriendActions, useFriends } from '@hooks/useFriends'
 import { friendsService } from '@services/friends.service'
+import { groupsService } from '@services/groups.service'
 import { ROUTES } from '@lib/constants'
 import { formatRelative } from '@lib/utils'
 
@@ -29,7 +30,7 @@ const firstName = (name?: string | null) => (name ?? '').trim().split(/\s+/)[0] 
 
 export default function ConnectionsPage() {
     const { userId } = useAuth()
-    const { activeGroup, myGroups } = useActiveGroup()
+    const { activeGroup } = useActiveGroup()
     const navigate = useNavigate()
     const [searchParams, setSearchParams] = useSearchParams()
     const rawView = searchParams.get('vista') as View | null
@@ -41,7 +42,7 @@ export default function ConnectionsPage() {
         setSearchParams(searchParams, { replace: true })
     }
 
-    const { friends, incoming, outgoing, relationOf, isLoading, error, refetch } = useFriends()
+    const { friends, incoming, outgoing, relationOf, isLoading, error, refetch, requestsLoading, requestsError, refetchRequests } = useFriends()
     const { accept, reject, cancel, remove } = useFriendActions()
 
     const [menuFriend, setMenuFriend] = React.useState<PersonSummary | null>(null)
@@ -53,35 +54,25 @@ export default function ConnectionsPage() {
         [friends]
     )
 
-    // Groups shared with friends and with people in pending requests (only my groups are visible).
-    const peopleIds = React.useMemo(
-        () =>
-            Array.from(
-                new Set([...friendPeople.map((p) => p.id), ...incoming.map((r) => r.from_user_id), ...outgoing.map((r) => r.to_user_id)])
-            ).sort(),
-        [friendPeople, incoming, outgoing]
-    )
-    const myGroupIds = myGroups.map((group) => group.id)
-    const { data: mutualGroups = {} } = useQuery({
-        queryKey: ['friends', 'mutual-groups', userId, myGroupIds.join(','), peopleIds.join(',')],
-        queryFn: () => friendsService.listMutualGroups(myGroupIds, peopleIds),
-        enabled: !!userId && myGroupIds.length > 0 && peopleIds.length > 0,
+    // Same cache as the Grupos tab: each group already carries its members, so shared groups cost no extra reads.
+    const { data: myGroups = [] } = useQuery({
+        queryKey: ['my-groups', userId],
+        queryFn: () => groupsService.getGroups(userId!),
+        enabled: !!userId,
         staleTime: 60_000,
     })
-
-    const groupName = (groupId: string) => myGroups.find((group) => group.id === groupId)?.name
+    const sharedGroups = (personId: string) => myGroups.filter((group) => group.member_ids?.includes(personId))
     const mutualLabel = (personId: string) => {
-        const shared = mutualGroups[personId] ?? []
+        const shared = sharedGroups(personId)
         if (shared.length === 0) return null
-        if (shared.length === 1) return groupName(shared[0]) ?? '1 grupo en común'
-        return `${shared.length} grupos en común`
+        return shared.length === 1 ? shared[0].name : `${shared.length} grupos en común`
     }
 
     /** Inside a shared group the member profile shows songs and money; otherwise the public profile. */
     const profileHref = (personId: string) => {
-        const shared = mutualGroups[personId] ?? []
-        const groupId = activeGroup && shared.includes(activeGroup.id) ? activeGroup.id : shared[0]
-        return groupId ? ROUTES.GROUP_MEMBER(groupId, personId) : ROUTES.PROFILE_ID(personId)
+        const shared = sharedGroups(personId)
+        const group = shared.find((item) => item.id === activeGroup?.id) ?? shared[0]
+        return group ? ROUTES.GROUP_MEMBER(group.id, personId) : ROUTES.PROFILE_ID(personId)
     }
 
     const subtitle = (person: PersonSummary, extra?: string | null) =>
@@ -97,7 +88,7 @@ export default function ConnectionsPage() {
                 onChange={setView}
                 stretch
                 items={[
-                    { label: 'Amigos', value: 'amigos' },
+                    { label: 'Mis amigos', value: 'amigos' },
                     { label: 'Solicitudes', value: 'solicitudes', badge: incoming.length },
                     { label: 'Buscar', value: 'buscar' },
                 ]}
@@ -105,10 +96,12 @@ export default function ConnectionsPage() {
 
             {view === 'buscar' ? (
                 <SearchView userId={userId} relationOf={relationOf} />
-            ) : isLoading ? (
+            ) : (view === 'amigos' ? isLoading : requestsLoading) ? (
                 <ListSkeleton count={3} />
-            ) : error ? (
+            ) : view === 'amigos' && error ? (
                 <ErrorNotice title="No pudimos cargar tus amigos" error={error} onRetry={() => void refetch()} />
+            ) : view === 'solicitudes' && requestsError ? (
+                <ErrorNotice title="No pudimos cargar las solicitudes" error={requestsError} onRetry={() => void refetchRequests()} />
             ) : view === 'amigos' ? (
                 <>
                     {incoming.length > 0 ? (

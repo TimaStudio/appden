@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNotificationStore } from '@app/store/notifications.store'
 import { useAuth } from '@hooks/useAuth'
 import { useToast } from '@components/ui/Toast'
-import { notificationsService } from '@services/notifications.service'
+import { NOTIFICATIONS_PAGE, notificationsService } from '@services/notifications.service'
 import type { AppNotification } from '@/types'
 
 type UseNotificationsOptions = {
@@ -38,7 +38,9 @@ export function useNotifications(_options: UseNotificationsOptions = {}) {
 
     // Keep the header badge in sync with what this page shows.
     useEffect(() => {
-        if (query.data) queryClient.setQueryData(unreadKey(userId), query.data.filter((item) => !item.read).length)
+        if (!query.data) return
+        // A full page may leave older unread ones out: then only the server knows the total.
+        if (query.data.length < NOTIFICATIONS_PAGE) queryClient.setQueryData(unreadKey(userId), query.data.filter((item) => !item.read).length)
     }, [query.data, queryClient, userId])
 
     useEffect(() => {
@@ -52,9 +54,14 @@ export function useNotifications(_options: UseNotificationsOptions = {}) {
         [queryClient, userId]
     )
 
+    const refreshUnread = () => {
+        if ((query.data?.length ?? 0) >= NOTIFICATIONS_PAGE) void queryClient.invalidateQueries({ queryKey: unreadKey(userId) })
+    }
+
     const markRead = useMutation({
         mutationFn: (id: string) => notificationsService.markAsRead(id),
         onMutate: (id) => patchCache((items) => items.map((item) => (item.id === id ? { ...item, read: true } : item))),
+        onSuccess: refreshUnread,
         onError: () => void query.refetch(),
     })
 
@@ -65,11 +72,13 @@ export function useNotifications(_options: UseNotificationsOptions = {}) {
             toast.error('No se pudieron marcar como leídas')
             void query.refetch()
         },
+        onSuccess: () => void queryClient.invalidateQueries({ queryKey: unreadKey(userId) }),
     })
 
     const remove = useMutation({
         mutationFn: (id: string) => notificationsService.remove(id),
         onMutate: (id) => patchCache((items) => items.filter((item) => item.id !== id)),
+        onSuccess: () => void queryClient.invalidateQueries({ queryKey: unreadKey(userId) }),
         onError: () => {
             toast.error('No se pudo eliminar la notificación')
             void query.refetch()
@@ -78,6 +87,7 @@ export function useNotifications(_options: UseNotificationsOptions = {}) {
 
     return {
         notifications,
+        /** Unread ones in this page of notifications. */
         unreadCount: notifications.filter((item) => !item.read).length,
         isLoading: query.isLoading,
         loadError: query.error ? 'No se pudieron cargar las notificaciones.' : null,

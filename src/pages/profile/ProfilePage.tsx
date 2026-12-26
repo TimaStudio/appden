@@ -33,6 +33,7 @@ import { clearSignedUrlCache } from '@lib/firebase/client'
 import { useToast } from '@components/ui/Toast'
 import { ConfirmDialog } from '@components/ui/ConfirmDialog'
 import { ThemeStudio } from '@components/theme/ThemeStudio'
+import { TitleBadge } from '@features/group-life/components/TitleBadge'
 import { ProfileHero } from '@components/profile/ProfileHero'
 import { useMusicLibrary } from '@features/music/hooks/useMusicLibrary'
 import { getArtistSongs } from '@features/music/utils/library'
@@ -209,7 +210,10 @@ const ProfilePage: React.FC = () => {
                 avatarUrl={profile.avatar_url}
                 bio={profile.bio}
                 badges={
-                    <span className="chip !min-h-[1.9rem] !text-xs">Desde {formatDate(profile.created_at)}</span>
+                    <>
+                        <TitleBadge userId={userId} />
+                        <span className="chip !min-h-[1.9rem] !text-xs">Desde {formatDate(profile.created_at)}</span>
+                    </>
                 }
                 stats={[
                     { label: 'Canciones', value: mySongCount },

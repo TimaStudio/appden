@@ -47,6 +47,13 @@ Firebase Authentication (correo y Google) + Cloud Firestore + Cloudflare R2 (Wor
 - Animaciones: elevación al pasar el ratón, zoom de portadas, entrada escalonada,
   respuesta táctil y vibración.
 
+## 2026-12-24 · v2.0 (sin publicar)
+
+- Daily Drop, Momentos, corona de El Banco, Moroso Oficial, recordatorios y ruleta. Datos en `group_days`
+  (un documento por grupo y día): ver `UPTEN_AUDIT.md`. **Hay que publicar las reglas**: `npm run firebase:rules`.
+- Fondo de malla con los colores de la portada, visualizador, ticket del mes en PNG y modo fiesta (`src/features/visuals`).
+- Demo sin cuenta en `/demo`, con datos inventados y Firebase cerrado (`src/lib/demo`).
+
 ## Pendiente (siguiente sesión)
 
 - Rediseño visual pendiente (funcionan con el estilo antiguo): `LyricsPanel`,

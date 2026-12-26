@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Check, ChevronLeft, ChevronRight, Clock3, Music, Music2, PencilLine, Scale, UserPlus, Users } from 'lucide-react'
 import { usePlayerStore } from '@app/store/player.store'
 import { ProfileHero } from '@components/profile/ProfileHero'
+import { TitleBadge } from '@features/group-life/components/TitleBadge'
 import { RoleTag } from '@components/groups/GroupMemberList'
 import { YouPill } from '@components/social/PersonRow'
 import { SongCard } from '@components/music/SongCard'
@@ -20,7 +21,7 @@ import { groupsService } from '@services/groups.service'
 import { profileService } from '@services/profile.service'
 import { songsService } from '@services/songs.service'
 import { ROUTES } from '@lib/constants'
-import { cn, formatDate, formatMoney, formatRelative } from '@lib/utils'
+import { cn, formatDate, formatMoney, formatRelative, isPermissionError } from '@lib/utils'
 import type { Debt, GroupRole } from '@/types'
 
 const firstName = (name?: string | null) => (name ?? '').trim().split(/\s+/)[0] || 'Esta persona'
@@ -45,7 +46,6 @@ export default function MemberProfilePage() {
             return { group, members }
         },
         enabled: !!groupId,
-        retry: false,
     })
     const group = groupQuery.data?.group ?? null
     const member = groupQuery.data?.members.find((item) => item.user_id === memberId) ?? null
@@ -129,7 +129,16 @@ export default function MemberProfilePage() {
         )
     }
 
-    if (groupQuery.error || !group) {
+    if (!group && groupQuery.error && !isPermissionError(groupQuery.error)) {
+        return (
+            <div className="page-shell">
+                {backButton}
+                <ErrorNotice title="No pudimos cargar este perfil" error={groupQuery.error} onRetry={() => void groupQuery.refetch()} />
+            </div>
+        )
+    }
+
+    if (!group) {
         return (
             <div className="page-shell">
                 {backButton}
@@ -179,6 +188,7 @@ export default function MemberProfilePage() {
                 badges={
                     <>
                         <RoleTag role={role} />
+                        {activeGroup?.id === group.id ? <TitleBadge userId={memberId} /> : null}
                         {isMe ? <YouPill /> : null}
                         <span className="chip !min-h-[1.9rem] !text-xs">
                             En {group.name} desde {formatDate(member.joined_at)}
@@ -208,7 +218,7 @@ export default function MemberProfilePage() {
                                 <Check className="h-4 w-4" />
                                 Aceptar solicitud
                             </button>
-                        ) : (
+                        ) : relation.kind === 'unknown' ? null : (
                             <button type="button" className="btn-primary" disabled={send.isPending} onClick={() => send.mutate(person)}>
                                 <UserPlus className="h-4 w-4" />
                                 {send.isPending ? 'Enviando…' : 'Añadir amigo'}

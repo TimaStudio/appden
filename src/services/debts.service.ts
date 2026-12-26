@@ -1,5 +1,5 @@
 import { FirebaseError } from 'firebase/app'
-import { addDoc, collection, deleteDoc, doc, updateDoc, where, writeBatch } from 'firebase/firestore'
+import { addDoc, collection, deleteDoc, doc, runTransaction, updateDoc, where, writeBatch } from 'firebase/firestore'
 import { auth, db, getStorageUrl, STORAGE_BUCKETS, storage } from '@lib/firebase/client'
 import { displayNameOf, fetchProfilesMap, getById, nowIso, queryDocs, sendNotifications } from '@lib/firebase/db'
 import { generateStoragePath } from '@lib/utils'
@@ -121,7 +121,7 @@ function formatAmount(debt: Pick<Debt, 'amount' | 'currency'>): string {
 /** Same messages the old database trigger sent. */
 async function notifyDebtCreated(actorId: string, debt: Debt): Promise<void> {
     pushService.notify('debt', debt.id)
-    const profiles = await fetchProfilesMap([actorId, debt.creditor_id, debt.debtor_id])
+    const profiles = await fetchProfilesMap([actorId, debt.creditor_id, debt.debtor_id]).catch(() => new Map())
     const actor = displayNameOf(profiles.get(actorId))
     const creditor = displayNameOf(profiles.get(debt.creditor_id))
     const debtor = displayNameOf(profiles.get(debt.debtor_id))
@@ -151,7 +151,7 @@ async function notifyDebtCreated(actorId: string, debt: Debt): Promise<void> {
 
 async function notifyDebtPaid(actorId: string, debt: Pick<Debt, 'id' | 'group_id' | 'creditor_id' | 'debtor_id' | 'concept'>): Promise<void> {
     pushService.notify('debt_paid', debt.id)
-    const profiles = await fetchProfilesMap([actorId, debt.debtor_id])
+    const profiles = await fetchProfilesMap([actorId, debt.debtor_id]).catch(() => new Map())
     const base = { group_id: debt.group_id, resource_type: 'debt' as const, resource_id: debt.id, type: 'debt_paid' as const, title: 'Deuda saldada' }
     await sendNotifications(actorId, [
         { ...base, user_id: debt.creditor_id, body: `${displayNameOf(profiles.get(debt.debtor_id))} ha saldado "${debt.concept}"` },
@@ -194,18 +194,30 @@ export const debtsService = {
         return { groupDebts: true }
     },
 
-    /** Any member can write down a debt between two members of the group. */
-    async createDebt(groupId: string, input: CreateDebtInput): Promise<Debt> {
+    /**
+     * Any member can write down a debt between two members of the group. With `fixedId`, trying
+     * again writes the same debt instead of another one, and being offline fails instead of waiting.
+     */
+    async createDebt(groupId: string, input: CreateDebtInput, fixedId?: string): Promise<Debt> {
         validateInput(input)
         const actorId = currentUserId()
-        let debt: Debt
+        let row: Debt
         try {
             const data = toDoc(groupId, input, actorId)
-            const ref = await addDoc(collection(db, 'debts'), data)
-            ;[debt] = await withPeople([{ id: ref.id, ...data }])
+            if (fixedId) {
+                await runTransaction(db, async (transaction) => {
+                    transaction.set(doc(db, 'debts', fixedId), data)
+                })
+                row = { id: fixedId, ...data }
+            } else {
+                const ref = await addDoc(collection(db, 'debts'), data)
+                row = { id: ref.id, ...data }
+            }
         } catch (error) {
             throw toDebtError(error, 'No se pudo apuntar la deuda.')
         }
+        // Already saved: failing to load the names must not look like a failed save (retrying would duplicate it).
+        const [debt] = await withPeople([row]).catch(() => [row])
         await notifyDebtCreated(actorId, debt)
         return debt
     },
@@ -253,6 +265,63 @@ export const debtsService = {
         } catch (error) {
             throw toDebtError(error)
         }
+    },
+
+    /**
+     * Double or nothing. Reads and writes in one transaction, so two people playing (or paying)
+     * the same debt at once cannot both win, and repeating the same spin changes nothing.
+     */
+    async playDebt(debt: Debt, actorId: string, play: { spinId: string; cents: number; doubled: boolean }): Promise<void> {
+        const ref = doc(db, 'debts', debt.id)
+        try {
+            await runTransaction(db, async (transaction) => {
+                const fresh = (await transaction.get(ref)).data() as (DebtDoc & { last_spin_id?: string }) | undefined
+                if (!fresh) throw new DebtError('invalid', 'Esta deuda ya no existe.')
+                if (fresh.last_spin_id === play.spinId) return
+
+                const totalCents = amountToCents(fresh.amount)
+                const paidCents = amountToCents(fresh.amount_paid)
+                if (fresh.status === 'paid' || totalCents - paidCents !== play.cents) {
+                    throw new DebtError('invalid', 'Esta deuda ha cambiado mientras girabais. No se ha tocado nada.')
+                }
+                const now = nowIso()
+                if (play.doubled) {
+                    transaction.update(ref, { amount: centsToAmount(totalCents + play.cents), last_spin_id: play.spinId, updated_at: now })
+                    return
+                }
+                transaction.set(doc(db, 'debt_payments', play.spinId), {
+                    debt_id: debt.id,
+                    group_id: fresh.group_id,
+                    amount: centsToAmount(play.cents),
+                    note: 'Ruleta: doble o nada',
+                    paid_by: fresh.debtor_id,
+                    recorded_by: actorId,
+                    receipt_url: null,
+                    receipt_mime_type: null,
+                    created_at: now,
+                })
+                transaction.update(ref, { amount_paid: centsToAmount(totalCents), status: 'paid', last_spin_id: play.spinId, updated_at: now })
+            })
+        } catch (error) {
+            throw toDebtError(error, 'No se pudo apuntar el resultado.')
+        }
+
+        if (!play.doubled) {
+            await notifyDebtPaid(actorId, debt)
+            return
+        }
+        const actor = actorId === debt.debtor_id ? debt.debtor : debt.creditor
+        await sendNotifications(actorId, [
+            {
+                user_id: debt.debtor_id === actorId ? debt.creditor_id : debt.debtor_id,
+                group_id: debt.group_id,
+                type: 'debt_created',
+                title: 'Doble o nada: ha salido doble',
+                body: `${displayNameOf(actor)} ha girado la ruleta y "${debt.concept}" pasa a ${formatAmount({ amount: centsToAmount(play.cents * 2), currency: debt.currency })}`,
+                resource_type: 'debt',
+                resource_id: debt.id,
+            },
+        ])
     },
 
     async deleteDebt(debtId: string): Promise<void> {

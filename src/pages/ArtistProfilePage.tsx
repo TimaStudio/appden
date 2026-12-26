@@ -4,17 +4,21 @@ import { useQuery } from '@tanstack/react-query'
 import { Mic2, Play, Shuffle, UserRound } from 'lucide-react'
 import { usePlayerStore } from '@app/store/player.store'
 import { useAdvancedPlayerStore } from '@features/player/player.store'
+import { TitleBadge } from '@features/group-life/components/TitleBadge'
 import { ProfileHero } from '@components/profile/ProfileHero'
+import { FriendRelationButton } from '@components/social/FriendRelationButton'
 import { AlbumCard } from '@components/music/AlbumCard'
 import { EditSongForm } from '@components/music/EditSongForm'
 import { SongCard } from '@components/music/SongCard'
 import { EmptyState } from '@components/ui/EmptyState'
+import { ErrorNotice } from '@components/ui/ErrorNotice'
 import { ListSkeleton, ProfileSkeleton } from '@components/ui/LoadingSkeleton'
 import { PageHeader, SectionHeader } from '@components/ui/PageHeader'
 import { useMusicLibrary } from '@features/music/hooks/useMusicLibrary'
 import { getArtistSongs, randomIndex } from '@features/music/utils/library'
 import { useActiveGroup } from '@hooks/useActiveGroup'
 import { useAuth } from '@hooks/useAuth'
+import { useFriends } from '@hooks/useFriends'
 import { ROUTES } from '@lib/constants'
 import { profileService } from '@services/profile.service'
 import type { Song } from '@/types'
@@ -29,7 +33,9 @@ const ArtistProfilePage: React.FC = () => {
     const toggleShuffle = useAdvancedPlayerStore((state) => state.toggleShuffle)
     const [editingSong, setEditingSong] = useState<Song | null>(null)
 
-    const { data: profile, isLoading: profileLoading } = useQuery({
+    const { relationOf } = useFriends()
+
+    const { data: profile, isLoading: profileLoading, error: profileError, refetch: refetchProfile } = useQuery({
         queryKey: ['profile', id],
         queryFn: () => profileService.getProfile(id),
         enabled: !!id,
@@ -57,39 +63,52 @@ const ArtistProfilePage: React.FC = () => {
     if (!profile) {
         return (
             <div className="page-shell">
-                <PageHeader back={ROUTES.ARTISTS} title="Artista" />
-                <EmptyState icon={<Mic2 className="h-6 w-6" />} title="No encontramos a este artista" />
+                <PageHeader back title="Perfil" />
+                <ErrorNotice title="No pudimos cargar este perfil" error={profileError} onRetry={() => void refetchProfile()} />
             </div>
         )
     }
 
     const isMe = profile.id === userId
+    // Friends can be outside the active group: then there is no member page to open.
+    const inGroup = memberIndex.byId.has(profile.id)
+    const isArtist = inGroup || allSongs.length > 0
 
     return (
         <div className="page-shell animate-fade-in">
             <PageHeader back title={<span className="sr-only">{profile.display_name}</span>} className="-mb-3" />
 
             <ProfileHero
-                kicker="Artista"
+                kicker={isArtist ? 'Artista' : undefined}
                 name={profile.display_name}
                 username={profile.username}
                 avatarUrl={profile.avatar_url}
                 bio={profile.bio}
-                stats={[
-                    { label: allSongs.length === 1 ? 'Canción' : 'Canciones', value: allSongs.length },
-                    { label: artistAlbums.length === 1 ? 'Álbum' : 'Álbumes', value: artistAlbums.length },
-                ]}
+                badges={<TitleBadge userId={profile.id} />}
+                stats={
+                    isArtist
+                        ? [
+                              { label: allSongs.length === 1 ? 'Canción' : 'Canciones', value: allSongs.length },
+                              { label: artistAlbums.length === 1 ? 'Álbum' : 'Álbumes', value: artistAlbums.length },
+                          ]
+                        : undefined
+                }
                 actions={
                     <>
-                        <button type="button" className="btn-primary" onClick={() => play(false)} disabled={allSongs.length === 0}>
-                            <Play className="h-4 w-4 fill-current" />
-                            Reproducir
-                        </button>
-                        <button type="button" className="btn-secondary" onClick={() => play(true)} disabled={allSongs.length === 0}>
-                            <Shuffle className="h-4 w-4" />
-                            Aleatorio
-                        </button>
-                        {groupId && !isMe ? (
+                        {isArtist ? (
+                            <>
+                                <button type="button" className="btn-primary" onClick={() => play(false)} disabled={allSongs.length === 0}>
+                                    <Play className="h-4 w-4 fill-current" />
+                                    Reproducir
+                                </button>
+                                <button type="button" className="btn-secondary" onClick={() => play(true)} disabled={allSongs.length === 0}>
+                                    <Shuffle className="h-4 w-4" />
+                                    Aleatorio
+                                </button>
+                            </>
+                        ) : null}
+                        {!isMe ? <FriendRelationButton person={profile} relation={relationOf(profile.id)} /> : null}
+                        {groupId && inGroup && !isMe ? (
                             <Link to={ROUTES.GROUP_MEMBER(groupId, profile.id)} className="btn-icon" aria-label="Ver perfil en el grupo" title="Ver perfil en el grupo">
                                 <UserRound className="h-5 w-5" />
                             </Link>
@@ -118,7 +137,11 @@ const ArtistProfilePage: React.FC = () => {
                         compact
                         icon={<Mic2 className="h-6 w-6" />}
                         title={isMe ? 'Aún no tienes canciones acreditadas' : 'Aún no tiene canciones en este grupo'}
-                        description="Al subir una canción, acredita a los artistas para que aparezcan aquí."
+                        description={
+                            isArtist || isMe
+                                ? 'Al subir una canción, acredita a los artistas para que aparezcan aquí.'
+                                : 'No está en tu grupo activo. Cuando compartáis grupo, su música aparecerá aquí.'
+                        }
                     />
                 ) : (
                     <div className="stagger -mx-1.5 space-y-0.5">

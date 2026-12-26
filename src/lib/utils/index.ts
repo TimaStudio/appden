@@ -10,6 +10,23 @@ export function cn(...inputs: ClassValue[]) {
     return twMerge(clsx(inputs))
 }
 
+const ERROR_TEXT: Record<string, string> = {
+    'permission-denied': 'No tienes permiso para hacer esto.',
+    unavailable: 'No hay conexión con el servidor. Inténtalo de nuevo.',
+    'deadline-exceeded': 'El servidor ha tardado demasiado. Inténtalo de nuevo.',
+    'resource-exhausted': 'Se ha alcanzado el límite diario de uso. Prueba más tarde.',
+}
+
+/** Readable text for any error; Firestore's own messages are in English and technical. */
+export function errorText(error: unknown): string | undefined {
+    if (typeof error !== 'object' || error === null) return undefined
+    const { code, message } = error as { code?: unknown; message?: unknown }
+    if (typeof code === 'string' && ERROR_TEXT[code]) return ERROR_TEXT[code]
+    return typeof message === 'string' ? message : undefined
+}
+
+export const isPermissionError = (error: unknown): boolean => (error as { code?: string } | null)?.code === 'permission-denied'
+
 /**
  * Format bytes to human-readable string.
  */

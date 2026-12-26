@@ -41,10 +41,12 @@ export const Avatar: React.FC<AvatarProps> = ({ src, name, size = 'md', classNam
     const sizeClass = sizeClasses[size]
     const [resolvedSrc, setResolvedSrc] = React.useState<string | null>(null)
     const [failed, setFailed] = React.useState(false)
+    const [loaded, setLoaded] = React.useState(false)
 
     React.useEffect(() => {
         let cancelled = false
         setFailed(false)
+        setLoaded(false)
 
         if (!src) {
             setResolvedSrc(null)
@@ -69,32 +71,36 @@ export const Avatar: React.FC<AvatarProps> = ({ src, name, size = 'md', classNam
         }
     }, [src])
 
-    if (resolvedSrc && !failed) {
-        return (
-            <img
-                src={resolvedSrc}
-                alt={name ?? 'Avatar'}
-                loading="lazy"
-                decoding="async"
-                className={cn('flex-shrink-0 rounded-full border border-white/10 object-cover', sizeClass, className)}
-                onError={() => setFailed(true)}
-            />
-        )
-    }
+    const showImage = !!resolvedSrc && !failed
+    // The initials stay underneath until the photo arrives, instead of an empty circle.
+    const image = showImage ? (
+        <img
+            src={resolvedSrc}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            className={cn('absolute inset-0 h-full w-full rounded-full object-cover transition-opacity duration-200', !loaded && 'opacity-0')}
+            // Loaded is not painted: a big photo still has to be decoded.
+            onLoad={(event) => void event.currentTarget.decode().catch(() => undefined).then(() => setLoaded(true))}
+            onError={() => setFailed(true)}
+        />
+    ) : null
+    const covered = showImage && loaded
 
     if (name) {
         return (
             <div
                 className={cn(
-                    'flex flex-shrink-0 select-none items-center justify-center rounded-full bg-gradient-to-br font-semibold text-white',
-                    pickGradient(name),
+                    'relative flex flex-shrink-0 select-none items-center justify-center overflow-hidden rounded-full font-semibold text-white',
+                    covered ? 'border border-white/10' : ['bg-gradient-to-br', pickGradient(name)],
                     sizeClass,
                     className
                 )}
                 role="img"
                 aria-label={name}
             >
-                {getInitials(name)}
+                {covered ? null : getInitials(name)}
+                {image}
             </div>
         )
     }
@@ -102,12 +108,14 @@ export const Avatar: React.FC<AvatarProps> = ({ src, name, size = 'md', classNam
     return (
         <div
             className={cn(
-                'flex flex-shrink-0 items-center justify-center rounded-full border border-white/10 bg-surface-700 text-gray-500',
+                'relative flex flex-shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/10 text-gray-500',
+                !covered && 'bg-surface-700',
                 sizeClass,
                 className
             )}
         >
-            <User className="h-1/2 w-1/2" />
+            {covered ? null : <User className="h-1/2 w-1/2" />}
+            {image}
         </div>
     )
 }

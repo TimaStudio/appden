@@ -11,11 +11,12 @@ import { GroupInvitationsPanel } from '@components/groups/GroupInvitationsPanel'
 import { ListSkeleton } from '@components/ui/LoadingSkeleton'
 import { ConfirmDialog } from '@components/ui/ConfirmDialog'
 import { EmptyState } from '@components/ui/EmptyState'
+import { ErrorNotice } from '@components/ui/ErrorNotice'
 import { Modal } from '@components/ui/Modal'
 import { PageHeader, SectionHeader } from '@components/ui/PageHeader'
 import { useToast } from '@components/ui/Toast'
 import { ROUTES } from '@lib/constants'
-import { cn } from '@lib/utils'
+import { cn, isPermissionError } from '@lib/utils'
 
 const roleLabels = { owner: 'Propietario', admin: 'Admin', member: 'Miembro' } as const
 
@@ -53,7 +54,7 @@ export default function GroupDetailPage() {
                     searchParams.delete('invite')
                     setSearchParams(searchParams, { replace: true })
                     setJoining(false)
-                    void queryClient.invalidateQueries({ queryKey: ['group', groupId] })
+                    reload()
                 }
             }
         })()
@@ -69,7 +70,6 @@ export default function GroupDetailPage() {
             return { group, members }
         },
         enabled: !!groupId && !joining,
-        retry: false,
     })
 
     const group = groupQuery.data?.group ?? null
@@ -80,7 +80,10 @@ export default function GroupDetailPage() {
     const isActive = activeGroup?.id === group?.id
     const myRole = isOwner ? 'owner' : myMembership?.role ?? null
 
-    const reload = () => void queryClient.invalidateQueries({ queryKey: ['group', groupId] })
+    const reload = () => {
+        void queryClient.invalidateQueries({ queryKey: ['group', groupId] })
+        void queryClient.invalidateQueries({ queryKey: ['my-groups'] })
+    }
 
     const createLink = useMutation({
         mutationFn: () => groupsService.createInviteToken(groupId!, user!.id),
@@ -141,6 +144,16 @@ export default function GroupDetailPage() {
             <div className="page-shell">
                 <PageHeader back={ROUTES.GROUPS} title={joining ? 'Uniéndote al grupo…' : 'Cargando…'} />
                 <ListSkeleton count={4} />
+            </div>
+        )
+    }
+
+    // A dropped connection is not the same as not belonging to the group.
+    if (!group && groupQuery.error && !isPermissionError(groupQuery.error)) {
+        return (
+            <div className="page-shell">
+                <PageHeader back={ROUTES.GROUPS} title="Grupo" />
+                <ErrorNotice title="No pudimos cargar el grupo" error={groupQuery.error} onRetry={() => void groupQuery.refetch()} />
             </div>
         )
     }

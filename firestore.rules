@@ -39,7 +39,9 @@ service cloud.firestore {
     }
 
     match /friend_requests/{requestId} {
-      allow read: if resource == null || (signedIn() && uid() in [resource.data.from_user_id, resource.data.to_user_id]);
+      // Written as two comparisons: Firestore cannot check `uid() in [a, b]` against a list query and rejects it.
+      allow read: if resource == null
+                    || (signedIn() && (resource.data.from_user_id == uid() || resource.data.to_user_id == uid()));
       allow create: if signedIn() && incoming().from_user_id == uid() && incoming().status == 'pending'
                     && requestId == uid() + '_' + incoming().to_user_id;
       allow update: if signedIn() && (
@@ -149,6 +151,41 @@ service cloud.firestore {
     match /group_activity/{activityId} {
       allow read: if isMember(resource.data.group_id);
       allow create: if isMember(incoming().group_id) && incoming().actor_id == uid();
+    }
+
+    // Daily drop, reactions and roulette of a group: one document per day, `{groupId}_{YYYY-MM-DD}`.
+    // Everybody writes in the same document, but only under their own uid and only while the day is open.
+    match /group_days/{dayId} {
+      function ownKeyOnly(field) {
+        let before = resource == null ? {} : resource.data.get(field, {});
+        return incoming().get(field, {}).diff(before).affectedKeys().hasOnly([uid()]);
+      }
+      // Days follow Europe/Madrid (UTC+1/+2); an hour of margin for slow clocks.
+      function isOpen(day) {
+        let start = timestamp.date(int(day.split('-')[0]), int(day.split('-')[1]), int(day.split('-')[2]));
+        return request.time > start - duration.value(3, 'h') && request.time < start + duration.value(24, 'h');
+      }
+      function validDrop(drop) {
+        return drop == null || (
+          drop.title is string && drop.title.size() > 0 && drop.title.size() <= 120
+          && (drop.get('note', null) == null || drop.note.size() <= 60)
+          && (drop.get('link', null) == null || (drop.link.size() <= 500 && drop.link.matches('https?://.*'))));
+      }
+      function validDay() {
+        return incoming().keys().hasOnly(['group_id', 'day', 'updated_at', 'drops', 'reactions', 'spins'])
+          && dayId == incoming().group_id + '_' + incoming().day
+          && isMember(incoming().group_id)
+          && isOpen(incoming().day)
+          && ownKeyOnly('drops') && ownKeyOnly('reactions') && ownKeyOnly('spins')
+          && validDrop(incoming().get('drops', {}).get(uid(), null))
+          // You see (and vote) the others' songs only after sharing yours.
+          && (!(uid() in incoming().get('reactions', {})) || uid() in incoming().get('drops', {}))
+          && incoming().get('spins', {}).get(uid(), []).size() <= 40;
+      }
+
+      allow get: if isMember(dayId.split('_')[0]);
+      allow list: if isMember(resource.data.group_id);
+      allow create, update: if validDay();
     }
 
     // ---------------------------------------------------------------- debts

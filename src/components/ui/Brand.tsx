@@ -1,4 +1,5 @@
 import React from 'react'
+import { AmbientMesh } from '@features/visuals/AmbientMesh'
 import { cn } from '@lib/utils'
 
 /**
@@ -34,20 +35,17 @@ export const BrandLockup: React.FC<{ className?: string; markClassName?: string 
 
 interface AmbientBackgroundProps {
     className?: string
-    /** Colour of what is playing; the backdrop washes towards it. */
-    tint?: string | null
-    /** `on` while playing, `dim` while paused. */
-    tintLevel?: 'on' | 'dim'
+    /** Colours of what is playing. With them, a slow mesh gradient replaces the brand aurora. */
+    palette?: string[] | null
+    /** The mesh drifts while playing and comes to rest when paused. */
+    playing?: boolean
+    /** Something covers the backdrop: stop drawing it. */
+    suspended?: boolean
 }
 
-/** Animated aurora behind the app shell. Pure CSS; respects reduced motion. */
-export const AmbientBackground: React.FC<AmbientBackgroundProps> = ({ className, tint, tintLevel = 'on' }) => (
-    <div
-        aria-hidden="true"
-        className={cn('ambient-bg grain', className)}
-        data-tint={tint ? tintLevel : undefined}
-        style={tint ? ({ '--ambient-tint': tint } as React.CSSProperties) : undefined}
-    >
-        <i className="ambient-tint" />
+/** Backdrop of the app shell: CSS aurora, or a mesh in the cover's colours. Respects reduced motion. */
+export const AmbientBackground: React.FC<AmbientBackgroundProps> = ({ className, palette, playing = false, suspended = false }) => (
+    <div aria-hidden="true" className={cn('ambient-bg grain', className)} data-mesh={palette ? 'on' : undefined}>
+        {palette ? <AmbientMesh colors={palette} playing={playing} suspended={suspended} /> : null}
     </div>
 )

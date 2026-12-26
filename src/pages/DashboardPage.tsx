@@ -6,6 +6,8 @@ import { useAuth } from '@hooks/useAuth'
 import { useActiveGroup } from '@hooks/useActiveGroup'
 import { usePlayerStore } from '@app/store/player.store'
 import { useAdvancedPlayerStore } from '@features/player/player.store'
+import { DailyDrop } from '@features/group-life/components/DailyDrop'
+import { Moments } from '@features/group-life/components/Moments'
 import { Avatar } from '@components/common/Avatar'
 import { Cover } from '@components/music/Cover'
 import { PushCard } from '@components/notifications/PushCard'
@@ -139,6 +141,8 @@ const DashboardPage: React.FC = () => {
                 </section>
             ) : null}
 
+            {hasGroup ? <DailyDrop /> : null}
+
             <section className="grid grid-cols-4 gap-2">
                 {quickActions.map(({ icon: Icon, label, to, tone, disabled }) => (
                     <Link
@@ -252,6 +256,8 @@ const DashboardPage: React.FC = () => {
                     )}
                 </section>
             ) : null}
+
+            {hasGroup ? <Moments /> : null}
 
             {posts && posts.length > 0 ? (
                 <section>

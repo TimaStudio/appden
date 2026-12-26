@@ -918,42 +918,30 @@
 /* ------------------------------------------------------------
    Motion details: the room picks up the colour of what is playing,
    play/pause morph, favourite pop, command palette rows.
-   Everything here animates opacity / transform (plus one registered
-   colour property), so it stays on the compositor.
+   The CSS here only animates opacity / transform, so it stays on
+   the compositor.
    ------------------------------------------------------------ */
-@property --ambient-tint {
-  syntax: '<color>';
-  inherits: true;
-  initial-value: rgb(0 0 0 / 0);
-}
-
 @layer components {
-  .ambient-bg {
-    transition: --ambient-tint 1.6s ease;
-  }
-
-  /* Two soft washes in the cover's dominant colour. No filter: the gradients are already soft. */
-  .ambient-tint {
+  /*
+   * Mesh in the colours of the cover: a 64x40 canvas stretched by the GPU, so the upscale
+   * does the blurring. It takes the place of the two blurred auroras, which stop.
+   */
+  .ambient-mesh {
     position: absolute;
     inset: 0;
-    opacity: 0;
-    background:
-      radial-gradient(78% 60% at 82% 4%, color-mix(in srgb, var(--ambient-tint) 40%, transparent), transparent 70%),
-      radial-gradient(66% 54% at 8% 100%, color-mix(in srgb, var(--ambient-tint) 26%, transparent), transparent 72%);
+    width: 100%;
+    height: 100%;
+    opacity: 0.6;
+    animation: meshIn 1.2s ease backwards;
     transition: opacity 1.2s ease;
   }
 
-  .ambient-bg[data-tint='on'] .ambient-tint {
-    opacity: 1;
+  .ambient-mesh[data-playing='false'] {
+    opacity: 0.38;
   }
 
-  .ambient-bg[data-tint='dim'] .ambient-tint {
-    opacity: 0.4;
-  }
-
-  /* Colourless themes (grey accent) stay colourless. */
-  html[data-mono='on'] .ambient-tint {
-    display: none;
+  .ambient-mesh[data-intensity='party'] {
+    opacity: 0.85;
   }
 
   /* Nothing behind the full player is visible: stop moving it. */
@@ -1027,6 +1015,10 @@
   }
 }
 
+@keyframes meshIn {
+  from { opacity: 0; }
+}
+
 @keyframes heartPop {
   0% { transform: scale(1); }
   30% { transform: scale(0.78); }
@@ -1037,4 +1029,31 @@
 @keyframes heartRing {
   from { opacity: 0.55; transform: scale(0.45); }
   to { opacity: 0; transform: scale(1.25); }
+}
+
+/* Outside the layers: it has to win over the per-theme aurora rules in themes.css. */
+html .ambient-bg.grain[data-mesh='on']::before {
+  content: none;
+}
+
+/*
+ * `.grain` and the second aurora share ::after, and the grain wins: without this, a texture nobody
+ * can see gets blurred, blended and animated full screen (measured: 37 fps instead of 62).
+ */
+html .ambient-bg.grain::after {
+  content: none;
+}
+
+html .ambient-bg.grain[data-mesh='on']::after {
+  content: '';
+  inset: 0;
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  filter: none;
+  animation: none;
+  mix-blend-mode: normal;
+  will-change: auto;
+  opacity: 0.035;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }

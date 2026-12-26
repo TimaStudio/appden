@@ -1,7 +1,8 @@
 ﻿import React, { useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion, type PanInfo } from 'framer-motion'
-import { Bell, CheckCheck, FileText, ListMusic, MessageCircle, Music, Trash2, Wallet, WalletCards } from 'lucide-react'
+import { useQueryClient } from '@tanstack/react-query'
+import { Bell, CheckCheck, FileText, ListMusic, MessageCircle, Music, Trash2, UserCheck, UserPlus, Users, Wallet, WalletCards } from 'lucide-react'
 import { EmptyState } from '@components/ui/EmptyState'
 import { ErrorNotice } from '@components/ui/ErrorNotice'
 import { ListSkeleton } from '@components/ui/LoadingSkeleton'
@@ -19,10 +20,16 @@ const typeStyle: Record<string, { icon: React.ComponentType<{ className?: string
     debt_created: { icon: Wallet, tone: 'bg-amber-400/15 text-amber-200' },
     debt_paid: { icon: WalletCards, tone: 'bg-emerald-400/15 text-emerald-200' },
     file_uploaded: { icon: FileText, tone: 'bg-cyan-400/15 text-cyan-200' },
+    friend_request: { icon: UserPlus, tone: 'bg-pink-400/15 text-pink-200' },
+    friend_accepted: { icon: UserCheck, tone: 'bg-emerald-400/15 text-emerald-200' },
+    group_invitation: { icon: Users, tone: 'bg-violet-400/15 text-violet-200' },
 }
 
 function resourceRoute(notification: AppNotification): string | null {
     if (notification.type === 'post_created') return ROUTES.SOCIAL
+    if (notification.type === 'friend_request') return `${ROUTES.CONNECTIONS}?vista=solicitudes`
+    if (notification.type === 'friend_accepted') return ROUTES.CONNECTIONS
+    if (notification.type === 'group_invitation') return ROUTES.GROUPS
     if (!notification.resource_id && notification.resource_type !== 'file') return null
     switch (notification.resource_type) {
         case 'song':
@@ -38,6 +45,14 @@ function resourceRoute(notification: AppNotification): string | null {
     }
 }
 
+/** What the notification announces may be newer than the cached list it opens. */
+const refreshOnOpen: Record<string, string> = {
+    post_created: 'posts',
+    friend_request: 'friends',
+    friend_accepted: 'friends',
+    group_invitation: 'group-invitations',
+}
+
 function dayLabel(date: Date): string {
     const today = new Date()
     const startOf = (value: Date) => new Date(value.getFullYear(), value.getMonth(), value.getDate()).getTime()
@@ -50,6 +65,7 @@ function dayLabel(date: Date): string {
 
 export default function NotificationsPage() {
     const navigate = useNavigate()
+    const queryClient = useQueryClient()
     const { notifications, unreadCount, isLoading, loadError, refetch, markAsRead, markAllAsRead, removeNotification } = useNotifications()
     const groups = useMemo(() => {
         const map = new Map<string, AppNotification[]>()
@@ -62,6 +78,8 @@ export default function NotificationsPage() {
 
     const open = (notification: AppNotification) => {
         if (!notification.read) markAsRead(notification.id)
+        const stale = refreshOnOpen[notification.type]
+        if (stale) void queryClient.invalidateQueries({ queryKey: [stale] })
         const route = resourceRoute(notification)
         if (route) navigate(route)
     }

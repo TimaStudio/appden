@@ -26,6 +26,7 @@ const ReportsPage = React.lazy(() => import('@pages/reports/ReportsPage'))
 const ReportDetailPage = React.lazy(() => import('@pages/reports/ReportDetailPage'))
 const DebtsPage = React.lazy(() => import('@pages/debts/DebtsPage'))
 const DebtDetailPage = React.lazy(() => import('@pages/debts/DebtDetailPage'))
+const RoulettePage = React.lazy(() => import('@pages/debts/RoulettePage'))
 const FilesPage = React.lazy(() => import('@pages/FilesPage'))
 const StoragePage = React.lazy(() => import('@pages/StoragePage'))
 const SharedPage = React.lazy(() => import('@pages/SharedPage'))
@@ -79,6 +80,7 @@ export const AppRouter: React.FC = () => (
                     <Route path="/reports" element={<ReportsPage />} />
                     <Route path="/reports/:reportId" element={<ReportDetailPage />} />
                     <Route path="/debts" element={<DebtsPage />} />
+                    <Route path="/debts/ruleta" element={<RoulettePage />} />
                     <Route path="/debts/:debtId" element={<DebtDetailPage />} />
                     <Route path="/files" element={<FilesPage />} />
                     <Route path="/storage" element={<StoragePage />} />

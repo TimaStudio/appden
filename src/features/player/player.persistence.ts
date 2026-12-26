@@ -1,3 +1,4 @@
+import { deviceStorage, storageNamespace } from '@lib/demo/flag'
 import type {
     ContinueListeningSnapshot,
     PlaybackHistoryItem,
@@ -6,9 +7,9 @@ import type {
 } from '@features/player/player.types'
 
 const STORAGE_KEYS = {
-    queue: 'appden:player:queue',
-    history: 'appden:player:history',
-    snapshot: 'appden:player:snapshot',
+    queue: `${storageNamespace}:player:queue`,
+    history: `${storageNamespace}:player:history`,
+    snapshot: `${storageNamespace}:player:snapshot`,
 } as const
 
 const MAX_HISTORY = 200
@@ -55,7 +56,7 @@ export const playerPersistence = {
 function write<T>(key: string, value: T): void {
     if (typeof window === 'undefined') return
     try {
-        window.localStorage.setItem(key, JSON.stringify(value))
+        deviceStorage().setItem(key, JSON.stringify(value))
     } catch {
         // Ignore quota/storage restrictions.
     }
@@ -64,7 +65,7 @@ function write<T>(key: string, value: T): void {
 function read<T>(key: string): T | null {
     if (typeof window === 'undefined') return null
     try {
-        const raw = window.localStorage.getItem(key)
+        const raw = deviceStorage().getItem(key)
         if (!raw) return null
         return JSON.parse(raw) as T
     } catch {
@@ -75,7 +76,7 @@ function read<T>(key: string): T | null {
 function remove(key: string): void {
     if (typeof window === 'undefined') return
     try {
-        window.localStorage.removeItem(key)
+        deviceStorage().removeItem(key)
     } catch {
         // Ignore.
     }

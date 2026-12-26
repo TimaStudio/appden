@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useInfiniteQuery, useMutation, useQueryClient, type InfiniteData } from '@tanstack/react-query'
 import { Copy, Globe2, Heart, MessageCircle, MoreHorizontal, Trash2, Users } from 'lucide-react'
 import { AnimatePresence, motion } from 'framer-motion'
@@ -14,17 +14,19 @@ import { Skeleton } from '@components/ui/LoadingSkeleton'
 import { useToast } from '@components/ui/Toast'
 import { useAuth } from '@hooks/useAuth'
 import { useActiveGroup } from '@hooks/useActiveGroup'
-import { cn, formatRelative } from '@lib/utils'
+import { ROUTES } from '@lib/constants'
+import { cn, errorText, formatRelative } from '@lib/utils'
 import { POST_MAX_LENGTH, postsService } from '@services/posts.service'
 import type { Post } from '@/types'
 
 const PAGE_SIZE = 20
-const feedKey = ['posts', 'feed-infinite'] as const
 
 type FeedData = InfiniteData<Post[], string | undefined>
 
 const SocialPage: React.FC = () => {
     const { userId, profile } = useAuth()
+    // Per account: what one person can see must not greet the next one who signs in on this device.
+    const feedKey = ['posts', 'feed-infinite', userId]
     const { activeGroup } = useActiveGroup()
     const queryClient = useQueryClient()
     const toast = useToast()
@@ -32,6 +34,8 @@ const SocialPage: React.FC = () => {
     const textareaRef = useRef<HTMLTextAreaElement | null>(null)
     const [content, setContent] = useState('')
     const [audience, setAudience] = useState<'public' | 'group'>('public')
+    // Without an active group the only audience left is everybody, and the chips say so.
+    const targetGroup = audience === 'group' ? activeGroup : null
     const [menuPost, setMenuPost] = useState<Post | null>(null)
     const [deletingPost, setDeletingPost] = useState<Post | null>(null)
 
@@ -64,7 +68,7 @@ const SocialPage: React.FC = () => {
 
     const createPost = useMutation({
         mutationFn: () =>
-            postsService.createPost(userId!, content, audience === 'group' ? 'group' : 'public', audience === 'group' ? activeGroup?.id : null),
+            postsService.createPost(userId!, content, targetGroup ? 'group' : 'public', targetGroup?.id ?? null),
         onSuccess: (post) => {
             setContent('')
             queryClient.setQueryData<FeedData>(feedKey, (data) =>
@@ -73,7 +77,7 @@ const SocialPage: React.FC = () => {
             void queryClient.invalidateQueries({ queryKey: ['posts', 'feed'] })
             toast.success('Publicado')
         },
-        onError: (error) => toast.error('No se pudo publicar', error instanceof Error ? error.message : undefined),
+        onError: (error) => toast.error('No se pudo publicar', errorText(error)),
     })
 
     const toggleLike = useMutation({
@@ -102,7 +106,7 @@ const SocialPage: React.FC = () => {
             setDeletingPost(null)
             toast.success('Publicación eliminada')
         },
-        onError: () => toast.error('No se pudo eliminar la publicación'),
+        onError: (error) => toast.error('No se pudo eliminar la publicación', errorText(error)),
     })
 
     const remaining = POST_MAX_LENGTH - content.length
@@ -134,9 +138,9 @@ const SocialPage: React.FC = () => {
                 </div>
                 <div className="mt-2 flex items-center gap-2 border-t border-white/[0.06] pt-3">
                     <div className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto no-scrollbar">
-                        <AudienceChip active={audience === 'public'} onClick={() => setAudience('public')} icon={Globe2} label="Todos" />
+                        <AudienceChip active={!targetGroup} onClick={() => setAudience('public')} icon={Globe2} label="Todos" />
                         {activeGroup ? (
-                            <AudienceChip active={audience === 'group'} onClick={() => setAudience('group')} icon={Users} label={activeGroup.name} />
+                            <AudienceChip active={!!targetGroup} onClick={() => setAudience('group')} icon={Users} label={activeGroup.name} />
                         ) : null}
                     </div>
                     {remaining < 60 ? (
@@ -166,7 +170,7 @@ const SocialPage: React.FC = () => {
                         </div>
                     ))}
                 </div>
-            ) : feed.error ? (
+            ) : feed.error && posts.length === 0 ? (
                 <ErrorNotice title="No pudimos cargar el feed" error={feed.error} onRetry={() => void feed.refetch()} />
             ) : posts.length === 0 ? (
                 <EmptyState
@@ -181,6 +185,7 @@ const SocialPage: React.FC = () => {
                             <PostItem
                                 key={post.id}
                                 post={post}
+                                isMine={post.user_id === userId}
                                 onLike={() => toggleLike.mutate(post)}
                                 onMenu={() => setMenuPost(post)}
                             />
@@ -208,7 +213,10 @@ const SocialPage: React.FC = () => {
                         icon: Copy,
                         onSelect: () => {
                             if (!menuPost) return
-                            void navigator.clipboard.writeText(menuPost.content).then(() => toast.success('Texto copiado'))
+                            void navigator.clipboard.writeText(menuPost.content).then(
+                                () => toast.success('Texto copiado'),
+                                () => toast.error('No se pudo copiar el texto')
+                            )
                         },
                     },
                     {
@@ -254,8 +262,9 @@ const AudienceChip: React.FC<{
     </button>
 )
 
-const PostItem: React.FC<{ post: Post; onLike: () => void; onMenu: () => void }> = ({ post, onLike, onMenu }) => {
+const PostItem: React.FC<{ post: Post; isMine: boolean; onLike: () => void; onMenu: () => void }> = ({ post, isMine, onLike, onMenu }) => {
     const [burst, setBurst] = useState(false)
+    const authorHref = isMine ? ROUTES.PROFILE : post.group_id ? ROUTES.GROUP_MEMBER(post.group_id, post.user_id) : ROUTES.PROFILE_ID(post.user_id)
 
     const likeFromDoubleTap = () => {
         setBurst(true)
@@ -272,9 +281,15 @@ const PostItem: React.FC<{ post: Post; onLike: () => void; onMenu: () => void }>
             className="card relative overflow-hidden p-4"
         >
             <header className="flex items-start gap-3">
-                <Avatar src={post.author?.avatar_url} name={post.author?.display_name} size="md" />
+                <Link to={authorHref} tabIndex={-1} aria-hidden="true" className="shrink-0 rounded-full">
+                    <Avatar src={post.author?.avatar_url} name={post.author?.display_name} size="md" />
+                </Link>
                 <div className="min-w-0 flex-1">
-                    <p className="truncate text-[15px] font-semibold text-white">{post.author?.display_name ?? 'Usuario'}</p>
+                    <p className="truncate text-[15px] font-semibold text-white">
+                        <Link to={authorHref} className="hover:underline">
+                            {post.author?.display_name ?? 'Usuario'}
+                        </Link>
+                    </p>
                     <p className="flex items-center gap-1.5 truncate text-xs text-gray-500">
                         {post.author?.username ? <span className="truncate">@{post.author.username}</span> : null}
                         {post.author?.username ? <span>·</span> : null}

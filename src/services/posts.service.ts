@@ -1,6 +1,6 @@
 import { addDoc, arrayRemove, arrayUnion, collection, deleteDoc, doc, limit, orderBy, updateDoc, where, type QueryConstraint } from 'firebase/firestore'
 import { db } from '@lib/firebase/client'
-import { displayNameOf, fetchProfilesMap, miniProfile, nowIso, queryDocs, sendNotifications } from '@lib/firebase/db'
+import { displayNameOf, fetchProfilesMap, getById, miniProfile, nowIso, queryDocs, sendNotifications } from '@lib/firebase/db'
 import { pushService } from '@services/push.service'
 import type { Group, Post } from '@/types'
 
@@ -110,8 +110,10 @@ export const postsService = {
             created_at: nowIso(),
         }
         const ref = await addDoc(collection(db, 'posts'), data)
-        await announcePost(ref.id, data)
-        const groups = data.group_id ? await queryDocs<Group>('groups', where('member_ids', 'array-contains', userId)) : []
+        // Already published: neither the notices nor a missing group name may make it look failed (or slow).
+        void announcePost(ref.id, data)
+        const group = data.group_id ? await getById<Group>('groups', data.group_id).catch(() => null) : null
+        const groups = group ? [group] : []
         const [post] = await hydrate([{ id: ref.id, ...data }], userId, groups)
         return post
     },

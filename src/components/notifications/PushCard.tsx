@@ -1,9 +1,10 @@
+import { storageNamespace } from '@lib/demo/flag'
 import React, { useEffect, useState } from 'react'
 import { BellRing, Share, X } from 'lucide-react'
 import { useToast } from '@components/ui/Toast'
 import { pushService, type PushStatus } from '@services/push.service'
 
-const DISMISSED_KEY = 'appden:push-card-dismissed'
+const DISMISSED_KEY = `${storageNamespace}:push-card-dismissed`
 
 /**
  * Turns push notifications on or off for this device. With `dismissible` it is the

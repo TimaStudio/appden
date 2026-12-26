@@ -6,13 +6,16 @@ import { compressImage } from '@lib/images'
 import type { Profile } from '@/types'
 import type { ProfileFormData } from '@lib/validators'
 
+/** Ignores case and accents: "sofia" finds "Sofía". */
+const plain = (value: string | null | undefined) =>
+    (value ?? '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/\p{Diacritic}/gu, '')
+
 export function matchesProfile(profile: Profile, term: string): boolean {
-    const needle = term.trim().replace(/^@+/, '').toLowerCase()
-    if (!needle) return false
-    return (
-        (profile.display_name ?? '').toLowerCase().includes(needle) ||
-        (profile.username ?? '').toLowerCase().includes(needle)
-    )
+    const needle = plain(term.trim().replace(/^@+/, ''))
+    return !!needle && (plain(profile.display_name).includes(needle) || plain(profile.username).includes(needle))
 }
 
 export const profileService = {

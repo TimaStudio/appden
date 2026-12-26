@@ -4,6 +4,7 @@ import {
     documentId,
     getDoc,
     getDocsFromServer,
+    limit,
     query,
     where,
     writeBatch,
@@ -92,6 +93,24 @@ export function cacheProfile(profile: Profile): void {
 
 export function clearProfileCache(): void {
     profileCache.clear()
+    directory = null
+}
+
+// Everybody in the app, for people search: without it each new word typed reads every profile again.
+const DIRECTORY_CACHE_MS = 2 * 60 * 1000
+let directory: { profiles: Promise<Profile[]>; at: number } | null = null
+
+export function listAllProfiles(): Promise<Profile[]> {
+    if (directory && Date.now() - directory.at < DIRECTORY_CACHE_MS) return directory.profiles
+    const entry = { profiles: queryDocs<Profile>('profiles', limit(500)), at: Date.now() }
+    directory = entry
+    entry.profiles.then(
+        (profiles) => profiles.forEach(cacheProfile),
+        () => {
+            if (directory === entry) directory = null
+        }
+    )
+    return entry.profiles
 }
 
 export async function fetchProfilesMap(userIds: Array<string | null | undefined>): Promise<Map<string, Profile>> {
