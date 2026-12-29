@@ -45,8 +45,8 @@ export default defineConfig({
                 globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
                 // The demo is only downloaded by whoever opens it.
                 globIgnores: ['**/node_modules/**/*', '**/boot-*.js'],
-                // Web Push handlers (public/push-sw.js) run inside the generated worker.
-                importScripts: ['push-sw.js'],
+                // Web Push handlers (public/push-sw.js) and the update notice (public/update-sw.js) run inside the generated worker.
+                importScripts: ['push-sw.js', 'update-sw.js'],
                 cleanupOutdatedCaches: true,
                 clientsClaim: true,
                 skipWaiting: true,

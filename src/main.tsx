@@ -4,10 +4,12 @@ import { App } from './App'
 import './styles/theme-scales.css'
 import './styles/globals.css'
 import './styles/themes.css'
+import { watchForUpdates } from './lib/appUpdate'
 import { DEMO } from './lib/demo/flag'
 import { initTheme } from './lib/theme/engine'
 
 initTheme()
+if (import.meta.env.PROD) watchForUpdates()
 
 // The dev server never uses the PWA service worker. A worker left behind by `npm run preview`
 // on the same origin (port 4173) would keep serving the old cached build, so drop it.
