@@ -60,7 +60,7 @@ const LABELS: Record<string, string> = {
     covers: 'Portadas',
     avatars: 'Fotos de perfil',
     files: 'Archivos del grupo',
-    reports: 'Imágenes de reportes',
+    reports: 'Imágenes de reportes antiguos',
     other: 'Otros',
 }
 

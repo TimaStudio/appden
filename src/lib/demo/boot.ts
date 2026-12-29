@@ -5,11 +5,8 @@
 // (see lib/firebase/client), so nothing can reach the real project.
 // ============================================================
 import type { User } from 'firebase/auth'
-import { changelogService } from '@features/changelog/services/changelog.service'
-import { computeMonthly } from '@lib/demo/stats'
-import { amountToCents, centsToAmount, settleOpenDebts } from '@features/debts/split'
+import { amountToCents, centsToAmount } from '@features/debts/split'
 import { albumsService } from '@features/music/services/albums.service'
-import { reportsService } from '@features/reports/services/reports.service'
 import { groupActivityService } from '@features/social/services/activity-feed.service'
 import { groupInvitationsService } from '@features/social/services/group-invitations.service'
 import { songSocialService } from '@features/social/services/social.service'
@@ -18,6 +15,7 @@ import { exitDemo } from '@lib/demo/flag'
 import { resolveDemoMedia } from '@lib/demo/media'
 import { provideDemoMedia } from '@lib/firebase/client'
 import { accountRequestsService } from '@services/account-requests.service'
+import { chroniclesService } from '@services/chronicles.service'
 import { authService } from '@services/auth.service'
 import { debtProService } from '@services/debt-pro.service'
 import { debtsService, summarizeBalances, type CreateDebtInput } from '@services/debts.service'
@@ -35,7 +33,7 @@ import { pushService } from '@services/push.service'
 import { sharedLinksService } from '@services/shared-links.service'
 import { songsService } from '@services/songs.service'
 import { usageService } from '@services/usage.service'
-import type { Debt, DebtCurrency, GroupSettlementTransfer, Song } from '@/types'
+import type { Debt, Song } from '@/types'
 
 const NOT_SAVED = 'En la demo esto no se guarda.'
 const now = () => new Date().toISOString()
@@ -130,7 +128,6 @@ seal(songSocialService, {
 
 let nextDebt = 100
 const listDebts = () => data.debts.map((debt) => ({ ...debt })).sort((a, b) => b.created_at.localeCompare(a.created_at))
-const openDebts = () => data.debts.filter((debt) => debt.status !== 'paid')
 
 function addDebt(input: CreateDebtInput): Debt {
     const debt: Debt = {
@@ -145,6 +142,8 @@ function addDebt(input: CreateDebtInput): Debt {
         amount_paid: 0,
         created_by: data.ME,
         due_date: input.dueDate ?? null,
+        expense: input.expense ?? null,
+        chronicle_id: input.chronicleId ?? null,
         created_at: now(),
         updated_at: now(),
         creditor: data.personById.get(input.creditorId),
@@ -202,28 +201,34 @@ seal(debtsService, {
 seal(
     debtProService,
     {
-        getReminderConfig: async () => null,
-        getPaymentPlan: async () => [],
-        getSettlementPlan: async () =>
-            settleOpenDebts(openDebts()).flatMap((bucket) =>
-                bucket.transfers.map(
-                    (transfer): GroupSettlementTransfer => ({
-                        from_user_id: transfer.fromId,
-                        to_user_id: transfer.toId,
-                        amount: centsToAmount(transfer.cents),
-                        currency: bucket.currency as DebtCurrency,
-                    })
-                )
-            ),
-        getMonthlySummary: async () => computeMonthly(data.debts, data.payments).summary,
-        getFinancialHealth: async () => computeMonthly(data.debts, data.payments).health,
-        getOverdueAmount: async () => 0,
-        listGoals: async () => [],
-        listBadges: async () => [],
         listGroupPermissions: async () => [],
-    },
-    ['buildReminderText']
+    }
 )
+
+// ------------------------------------------------------------ stories
+
+const withPeople = async (item: (typeof data.chronicles)[number]) => ({
+    ...item,
+    authors: Array.from(new Set([item.created_by, ...item.author_ids])).flatMap((id) => data.personById.get(id) ?? []),
+    cover_url: item.cover_path ? await resolveDemoMedia(item.cover_path) : null,
+})
+seal(chroniclesService, {
+    list: async () => Promise.all(data.chronicles.map(withPeople)),
+    get: async (id) => ({
+        chronicle: await withPeople(find(data.chronicles, id)),
+        entries: await Promise.all(
+            data.chronicleEntries
+                .filter((item) => item.chronicle_id === id)
+                .map(async (item) => ({ ...item, author: data.personById.get(item.user_id), photo_urls: await Promise.all(item.photos.map((photo) => resolveDemoMedia(photo.path))) }))
+        ),
+    }),
+    setSongs: async (id, songIds) => {
+        find(data.chronicles, id).song_ids = songIds
+    },
+    setCover: async (id, path) => {
+        find(data.chronicles, id).cover_path = path
+    },
+})
 
 // ------------------------------------------------------------ social and the rest
 
@@ -264,18 +269,10 @@ seal(groupInvitationsService, {
 })
 seal(groupActivityService, { list: async () => [], create: async () => undefined, resolveSongGroupId: async () => data.GROUP_ID })
 seal(filesService, { getFiles: async () => [] })
-seal(reportsService, {
-    list: async () => [],
-    getById: async () => null,
-    getViewerAccess: async () => ({ isAdmin: false }),
-    listMyAdminNotifications: async () => [],
-    getUnreadAdminNotificationsCount: async () => 0,
-})
 seal(accountRequestsService, { listPending: async () => [], listApprovedOutside: async () => [] })
 seal(pushService, { prepare: () => undefined, status: async () => 'unsupported', sync: async () => undefined, disable: async () => undefined, notify: () => undefined })
 seal(sharedLinksService, { resolveToken: async () => null }, ['buildShareUrl'])
 seal(usageService, {})
-seal(changelogService, {}, ['list', 'getCurrentVersion', 'readGeneratedFile'])
 
 provideDemoMedia(resolveDemoMedia)
 seedGroupDays(data.GROUP_ID, data.buildDays())

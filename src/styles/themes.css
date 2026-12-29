@@ -460,3 +460,153 @@ html[data-style='soft'] .ambient-bg::after {
     backdrop-filter: none !important;
   }
 }
+
+/* ---------- Cara A / Cara B: hi-fi hardware and record sleeves ----------
+   Rules of the house: flat colour, hairlines, one family (Archivo) whose WIDTH carries the hierarchy,
+   and orange means one thing only: this is what is playing. See DESIGN.md. */
+
+html[data-style='cara'] {
+  --font-wide: 112%;
+  --font-narrow: 82%;
+}
+
+html[data-style='cara'] body {
+  font-stretch: 100%;
+  word-spacing: 0.1em;
+  text-rendering: geometricPrecision;
+}
+
+html[data-style='cara'] .font-headline {
+  font-stretch: var(--font-wide);
+  font-weight: 760;
+  letter-spacing: -0.028em;
+}
+
+html[data-style='cara'] .page-title {
+  font-size: 2.125rem;
+  line-height: 1;
+}
+
+@media (min-width: 768px) {
+  html[data-style='cara'] .page-title {
+    font-size: 3rem;
+  }
+}
+
+html[data-style='cara'] .tabular,
+html[data-style='cara'] .stat-value {
+  font-variant-numeric: tabular-nums;
+}
+
+/* No room light: the canvas is the case of the machine. */
+html[data-style='cara'] .ambient-bg {
+  background: rgb(var(--surface-bg));
+}
+
+html[data-style='cara'] .ambient-bg::before,
+html[data-style='cara'] .ambient-bg::after,
+html[data-style='cara'] .ambient-bg > * {
+  display: none;
+}
+
+html[data-style='cara'] .card,
+html[data-style='cara'] .list-group,
+html[data-style='cara'] .hero-card {
+  border-color: transparent;
+}
+
+html[data-style='cara'] .input {
+  background: rgb(var(--ink) / 0.055);
+  border-color: rgb(var(--ink) / 0.14);
+}
+
+html[data-style='cara'] .input:focus {
+  border-color: rgb(var(--ink));
+  box-shadow: 0 0 0 1px rgb(var(--ink));
+}
+
+html[data-style='cara'] :focus-visible {
+  outline-color: rgb(var(--ink));
+}
+
+/* The search field is the whole top of its panel: the caret is enough. */
+html[data-style='cara'] [role='dialog'] input[role='combobox']:focus-visible {
+  outline: none;
+}
+
+html[data-style='cara'] ::selection {
+  background: rgb(var(--brand-500));
+  color: #0e0e0e;
+}
+
+/* Actions are ink. Orange is kept for the transport. */
+html[data-style='cara'] .btn-primary,
+html[data-style='cara'] .chip[aria-pressed='true'],
+html[data-style='cara'] .chip[data-active='true'],
+html[data-style='cara'] .nav-count {
+  background: rgb(var(--ink));
+  color: rgb(var(--surface-low));
+}
+
+@media (hover: hover) {
+  html[data-style='cara'] .btn-primary:hover {
+    filter: none;
+    background: rgb(var(--ink) / 0.86);
+  }
+}
+
+html[data-style='cara'] .tab-pill[aria-selected='true'] {
+  color: rgb(var(--surface-low));
+}
+
+html[data-style='cara'] .progress-fill {
+  background: rgb(var(--ink));
+}
+
+html[data-style='cara'] .player-play {
+  background: rgb(var(--brand-500));
+  color: #0e0e0e;
+}
+
+html[data-style='cara'] [data-field] .player-play {
+  background: rgb(var(--ink));
+  color: rgb(var(--field));
+}
+
+/* What used to be tinted with the accent is ink here: orange means "this is playing". */
+html[data-style='cara'] :is(.text-brand-100, .text-brand-200, .text-brand-300, .text-brand-400) {
+  color: rgb(var(--ink));
+}
+
+html[data-style='cara'] :is([class*='bg-brand-400/'], [class*='bg-brand-500/']) {
+  background-color: rgb(var(--ink) / 0.08);
+}
+
+html[data-style='cara'] [class*='border-brand-'] {
+  border-color: rgb(var(--ink) / 0.55);
+}
+
+/* The full player and the home hero stand on the colour of the sleeve. */
+[data-field] {
+  background: rgb(var(--field));
+  color: rgb(var(--ink));
+  transition: background-color 0.5s var(--ease-out);
+}
+
+html[data-style='cara'] [data-field] .progress-value,
+html[data-style='cara'] [data-field] .progress-value + span,
+html[data-style='cara'] [data-field] .progress-knob {
+  background: rgb(var(--ink));
+}
+
+/* Title that fills the sleeve (components/ui/StretchTitle). */
+.stretch-title {
+  font-family: 'Archivo Variable', var(--font-display);
+  font-stretch: 92%;
+  font-weight: 800;
+  line-height: 0.94;
+  letter-spacing: -0.035em;
+  /* Descenders must not be cut by the overflow. */
+  padding-bottom: 0.14em;
+  margin-bottom: -0.06em;
+}

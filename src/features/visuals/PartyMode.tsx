@@ -195,7 +195,7 @@ const PartyMode: React.FC = () => {
                         <button
                             type="button"
                             onClick={() => void useAdvancedPlayerStore.getState().togglePlayPause()}
-                            className="player-play grid h-14 w-14 place-items-center rounded-full bg-gradient-to-br from-brand-300 to-brand-500 text-on-brand transition-transform duration-150 active:scale-95"
+                            className="player-play grid h-14 w-14 place-items-center rounded-full bg-brand-500 text-on-brand transition-transform duration-150 active:scale-95"
                             aria-label={isPlaying ? 'Pausar' : 'Reproducir'}
                         >
                             <PlayPauseIcon playing={isPlaying} className="h-6 w-6" />

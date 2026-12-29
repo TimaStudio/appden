@@ -1,267 +1,269 @@
-import React, { useEffect, useRef, useState } from 'react'
-import { useForm } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
-import { Image, Music, Upload } from 'lucide-react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { songsService } from '@services/songs.service'
-import { groupsService } from '@services/groups.service'
-import { songSchema, validateAudioFile, validateImageFile, type SongFormData } from '@lib/validators'
-import { useAuth } from '@hooks/useAuth'
-import { useActiveGroup } from '@hooks/useActiveGroup'
-import { useToast } from '@components/ui/Toast'
-import { formatBytes } from '@lib/utils'
-import { SongArtistCreditsInput } from '@components/music/SongArtistCreditsInput'
-import { buildMemberLookup, createEmptyArtistCredit } from '@features/music/utils/artistCredits'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Check, ImagePlus, Loader2, Music, Plus, RotateCcw, X } from 'lucide-react'
+import { ArtistPicker } from '@components/music/ArtistPicker'
 import { Modal } from '@components/ui/Modal'
+import { useToast } from '@components/ui/Toast'
+import { useGroupSongs } from '@features/music/hooks/useMusicLibrary'
+import type { SongArtistCreditDraft } from '@features/music/utils/artistCredits'
+import { normalizeName, pluralize } from '@features/music/utils/library'
+import { titleFromFile } from '@features/music/utils/titleFromFile'
+import { useActiveGroup } from '@hooks/useActiveGroup'
+import { useAuth } from '@hooks/useAuth'
+import { cn, formatBytes } from '@lib/utils'
+import { validateAudioFile, validateImageFile } from '@lib/validators'
+import { groupsService } from '@services/groups.service'
+import { songsService } from '@services/songs.service'
 
-interface SongUploadFormProps {
-    onClose: () => void
-    playlistId?: string
+const MAX_FILES = 20
+const TITLE_MAX = 100
+
+interface Track {
+    id: string
+    file: File
+    title: string
+    state: 'ready' | 'uploading' | 'done' | 'failed'
+    error?: string
 }
 
-export const SongUploadForm: React.FC<SongUploadFormProps> = ({ onClose }) => {
+/** Uploads one song or a whole folder: the titles come from the files, the rest is shared by all. */
+export const SongUploadForm: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     const { userId } = useAuth()
     const { groupId } = useActiveGroup()
     const { success, error: toastError } = useToast()
     const queryClient = useQueryClient()
-    const audioInputRef = useRef<HTMLInputElement>(null)
-    const coverInputRef = useRef<HTMLInputElement>(null)
+    const { data: library } = useGroupSongs()
+    const audioInput = useRef<HTMLInputElement>(null)
+    const coverInput = useRef<HTMLInputElement>(null)
 
-    const [audioFile, setAudioFile] = useState<File | null>(null)
-    const [coverFile, setCoverFile] = useState<File | null>(null)
-    const [audioError, setAudioError] = useState<string | null>(null)
-    const [coverError, setCoverError] = useState<string | null>(null)
+    const [tracks, setTracks] = useState<Track[]>([])
+    const [rejected, setRejected] = useState<string[]>([])
+    const [picked, setPicked] = useState<SongArtistCreditDraft[] | null>(null)
+    const [album, setAlbum] = useState('')
+    const [cover, setCover] = useState<File | null>(null)
+    const [isUploading, setIsUploading] = useState(false)
 
-    const {
-        control,
-        register,
-        handleSubmit,
-        watch,
-        setValue,
-        formState: { errors },
-    } = useForm<SongFormData, undefined, SongFormData>({
-        resolver: zodResolver(songSchema),
-        defaultValues: {
-            title: '',
-            artist_credits: [createEmptyArtistCredit()],
-            album_name: '',
-        },
-    })
-
-    const { data: groupMembers = [] } = useQuery({
+    const { data: members = [] } = useQuery({
         queryKey: ['group-members', groupId],
         queryFn: () => groupsService.getGroupMembers(groupId!),
         enabled: !!groupId,
     })
 
-    useEffect(() => {
-        if (!userId || groupMembers.length === 0) return
+    // Until somebody touches the artists, the song is by whoever uploads it.
+    const me = members.find((member) => member.user_id === userId)
+    const artists = useMemo<SongArtistCreditDraft[]>(
+        () => picked ?? (me ? [{ source: 'profile', profile_id: me.user_id, artist_name: me.profile?.display_name ?? '' }] : []),
+        [picked, me]
+    )
+    const taken = useMemo(() => new Set((library ?? []).map((song) => normalizeName(song.title))), [library])
+    const albums = useMemo(() => Array.from(new Set((library ?? []).flatMap((song) => song.album_name ?? []))).sort((a, b) => a.localeCompare(b, 'es')), [library])
 
-        const currentCredits = watch('artist_credits') ?? []
-        if (currentCredits.length !== 1) return
+    const coverUrl = useMemo(() => (cover ? URL.createObjectURL(cover) : null), [cover])
+    useEffect(() => () => void (coverUrl && URL.revokeObjectURL(coverUrl)), [coverUrl])
 
-        const firstCredit = currentCredits[0]
-        if (firstCredit?.source === 'profile' || firstCredit?.artist_name?.trim()) return
+    const addFiles = (files: File[]) => {
+        const problems: string[] = []
+        const fresh: Track[] = []
+        for (const file of files) {
+            const problem = validateAudioFile(file)
+            if (problem) problems.push(`${file.name}: ${problem}`)
+            else if (tracks.some((track) => track.file.name === file.name && track.file.size === file.size)) continue
+            else if (tracks.length + fresh.length >= MAX_FILES) {
+                problems.push(`Se suben ${MAX_FILES} como mucho de una vez.`)
+                break
+            } else fresh.push({ id: crypto.randomUUID(), file, title: titleFromFile(file.name).slice(0, TITLE_MAX), state: 'ready' })
+        }
+        setRejected(problems)
+        setTracks((current) => [...current, ...fresh])
+    }
 
-        const membersById = buildMemberLookup(groupMembers)
-        const currentMember = membersById.get(userId)
-        const displayName = currentMember?.profile?.display_name
-        if (!displayName) return
+    const patch = (id: string, change: Partial<Track>) => setTracks((current) => current.map((track) => (track.id === id ? { ...track, ...change } : track)))
 
-        setValue('artist_credits.0.source', 'profile', { shouldDirty: false, shouldValidate: true })
-        setValue('artist_credits.0.profile_id', userId, { shouldDirty: false, shouldValidate: true })
-        setValue('artist_credits.0.artist_name', displayName, { shouldDirty: false, shouldValidate: true })
-    }, [groupMembers, setValue, userId, watch])
+    const pending = tracks.filter((track) => track.state !== 'done')
+    const canUpload = !isUploading && !!groupId && !!userId && pending.length > 0 && artists.length > 0 && pending.every((track) => track.title.trim())
 
-    const { mutate: upload, isPending } = useMutation({
-        mutationFn: async (data: SongFormData) => {
-            if (!audioFile || !userId || !groupId) {
-                throw new Error('Faltan datos para subir la cancion.')
+    const upload = async () => {
+        if (!canUpload || !userId || !groupId) return
+        setIsUploading(true)
+        let done = 0
+        let failed = 0
+        // One at a time: a phone on mobile data does not survive ten uploads at once.
+        for (const track of pending) {
+            patch(track.id, { state: 'uploading', error: undefined })
+            try {
+                await songsService.uploadSong(userId, groupId, track.file, cover, { title: track.title.trim(), artist_credits: artists, album_name: album.trim() })
+                patch(track.id, { state: 'done' })
+                done += 1
+            } catch (error) {
+                patch(track.id, { state: 'failed', error: error instanceof Error ? error.message : 'No se pudo subir.' })
+                failed += 1
             }
-
-            return songsService.uploadSong(userId, groupId, audioFile, coverFile, {
-                ...data,
-                title: data.title.trim(),
-                album_name: data.album_name?.trim() ?? '',
-            })
-        },
-        onSuccess: () => {
-            void queryClient.invalidateQueries({ queryKey: ['songs', groupId] })
-            success('Cancion subida', 'Ya puedes reproducirla.')
-            onClose()
-        },
-        onError: (err) => {
-            const message = err instanceof Error ? err.message : 'Error al subir la cancion.'
-            toastError('Error', message)
-        },
-    })
-
-    const handleAudioChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-        const file = event.target.files?.[0] ?? null
-        if (!file) return
-
-        const validationError = validateAudioFile(file)
-        if (validationError) {
-            setAudioFile(null)
-            setAudioError(validationError)
-            event.currentTarget.value = ''
+        }
+        setIsUploading(false)
+        if (done > 0) void queryClient.invalidateQueries({ queryKey: ['songs', groupId] })
+        if (failed > 0) {
+            toastError(failed === 1 ? 'Una canción no se ha subido' : `${failed} canciones no se han subido`, 'Siguen en la lista para que lo intentes otra vez.')
             return
         }
-
-        setAudioError(null)
-        setAudioFile(file)
+        success(done === 1 ? 'Canción subida' : `${done} canciones subidas`, 'Ya las puede escuchar todo el grupo.')
+        onClose()
     }
 
-    const handleCoverChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-        const file = event.target.files?.[0] ?? null
-        if (!file) return
-
-        const validationError = validateImageFile(file)
-        if (validationError) {
-            setCoverFile(null)
-            setCoverError(validationError)
-            event.currentTarget.value = ''
-            return
-        }
-
-        setCoverError(null)
-        setCoverFile(file)
-    }
+    const doneCount = tracks.length - pending.length
 
     return (
-        <Modal open onClose={onClose} title={"Subir cancion"} size="sm">
-
-                <form onSubmit={handleSubmit((data: SongFormData) => upload(data))} className="space-y-4">
-                    {!groupId ? (
-                        <div className="rounded-2xl border border-amber-400/20 bg-amber-400/10 px-4 py-3 text-sm text-amber-100">
-                            Necesitas entrar en un grupo antes de subir musica.
-                        </div>
-                    ) : null}
-
-                    <div>
-                        <label className="label">Audio *</label>
-                        <button
-                            type="button"
-                            onClick={() => audioInputRef.current?.click()}
-                            className={`w-full rounded-xl border-2 border-dashed p-4 text-left transition-colors ${
-                                audioFile ? 'border-brand-500/50 bg-brand-500/5' : 'border-surface-400 hover:border-surface-300'
-                            }`}
-                        >
-                            <div className="flex items-center gap-3">
-                                <Music className="h-5 w-5 flex-shrink-0 text-gray-400" />
-                                <div className="min-w-0 flex-1">
-                                    {audioFile ? (
-                                        <>
-                                            <p className="truncate text-sm font-medium text-white">{audioFile.name}</p>
-                                            <p className="text-xs text-gray-400">{formatBytes(audioFile.size)}</p>
-                                        </>
-                                    ) : (
-                                        <>
-                                            <p className="text-sm text-gray-300">Seleccionar audio</p>
-                                            <p className="text-xs text-gray-500">MP3, WAV, FLAC, OGG, M4A, AAC, WebM o MP4</p>
-                                        </>
-                                    )}
-                                </div>
-                                <Upload className="h-4 w-4 flex-shrink-0 text-gray-500" />
-                            </div>
-                        </button>
-                        <input
-                            ref={audioInputRef}
-                            type="file"
-                            accept="audio/*,.mp3,.wav,.ogg,.flac,.m4a,.aac,.webm,.mp4"
-                            className="hidden"
-                            onChange={handleAudioChange}
-                        />
-                        {audioError ? <p className="mt-1 text-xs text-red-400">{audioError}</p> : null}
-                    </div>
-
-                    <div>
-                        <label className="label">Portada</label>
-                        <button
-                            type="button"
-                            onClick={() => coverInputRef.current?.click()}
-                            className={`w-full rounded-xl border-2 border-dashed p-4 text-left transition-colors ${
-                                coverFile ? 'border-brand-500/50 bg-brand-500/5' : 'border-surface-400 hover:border-surface-300'
-                            }`}
-                        >
-                            <div className="flex items-center gap-3">
-                                <Image className="h-5 w-5 flex-shrink-0 text-gray-400" />
-                                <div className="min-w-0 flex-1">
-                                    {coverFile ? (
-                                        <>
-                                            <p className="truncate text-sm font-medium text-white">{coverFile.name}</p>
-                                            <p className="text-xs text-gray-400">{formatBytes(coverFile.size)}</p>
-                                        </>
-                                    ) : (
-                                        <>
-                                            <p className="text-sm text-gray-300">Seleccionar imagen</p>
-                                            <p className="text-xs text-gray-500">Opcional</p>
-                                        </>
-                                    )}
-                                </div>
-                            </div>
-                        </button>
-                        <input
-                            ref={coverInputRef}
-                            type="file"
-                            accept="image/*"
-                            className="hidden"
-                            onChange={handleCoverChange}
-                        />
-                        {coverError ? <p className="mt-1 text-xs text-red-400">{coverError}</p> : null}
-                    </div>
-
-                    <div>
-                        <label className="label" htmlFor="title">Titulo *</label>
-                        <input
-                            id="title"
-                            type="text"
-                            placeholder="Nombre de la cancion"
-                            className={`input ${errors.title ? 'border-red-500' : ''}`}
-                            {...register('title')}
-                        />
-                        {errors.title ? <p className="mt-1 text-xs text-red-400">{errors.title.message}</p> : null}
-                    </div>
-
-                    <SongArtistCreditsInput
-                        control={control}
-                        register={register}
-                        watch={watch}
-                        setValue={setValue}
-                        errors={errors}
-                        members={groupMembers}
-                        disabled={isPending}
-                    />
-
-                    <div>
-                        <label className="label" htmlFor="album_name">Album</label>
-                        <input
-                            id="album_name"
-                            type="text"
-                            placeholder="Opcional"
-                            className="input"
-                            {...register('album_name')}
-                        />
-                    </div>
-
-                    <button
-                        type="submit"
-                        disabled={isPending || !audioFile || !groupId}
-                        className="btn-primary w-full py-3 font-semibold"
-                    >
-                        {isPending ? (
-                            <span className="flex items-center justify-center gap-2">
-                                <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-                                Subiendo...
-                            </span>
+        <Modal
+            open
+            onClose={() => {
+                if (!isUploading) onClose()
+            }}
+            title="Subir canciones"
+            size="sm"
+            footer={
+                tracks.length > 0 ? (
+                    <button type="button" onClick={() => void upload()} disabled={!canUpload} className="btn-primary w-full !min-h-[3rem]">
+                        {isUploading ? (
+                            <>
+                                <Loader2 className="h-5 w-5 animate-spin" />
+                                Subiendo {Math.min(doneCount + 1, tracks.length)} de {tracks.length}
+                            </>
                         ) : (
-                            <span className="flex items-center justify-center gap-2">
-                                <Upload className="h-4 w-4" />
-                                Subir cancion
-                            </span>
+                            `Subir ${pluralize(pending.length, 'canción', 'canciones')}`
                         )}
                     </button>
-                </form>
+                ) : undefined
+            }
+        >
+            <input
+                ref={audioInput}
+                type="file"
+                multiple
+                accept="audio/*,.mp3,.wav,.ogg,.flac,.m4a,.aac,.webm,.mp4"
+                className="hidden"
+                onChange={(event) => {
+                    addFiles(Array.from(event.target.files ?? []))
+                    event.target.value = ''
+                }}
+            />
+            <div className="space-y-6">
+                {tracks.length === 0 ? (
+                    <button
+                        type="button"
+                        onClick={() => audioInput.current?.click()}
+                        onDragOver={(event) => event.preventDefault()}
+                        onDrop={(event) => {
+                            event.preventDefault()
+                            addFiles(Array.from(event.dataTransfer.files))
+                        }}
+                        className="flex min-h-[13rem] w-full flex-col items-center justify-center rounded-xl border border-dashed border-white/40 px-6 text-center transition-colors duration-150 active:bg-white/[0.06] md:hover:bg-white/[0.04]"
+                    >
+                        <Music className="h-7 w-7 text-white" />
+                        <span className="mt-3 text-lg font-bold text-white">Elegir canciones</span>
+                        <span className="mt-1 max-w-[18rem] text-[15px] leading-snug text-gray-400">Puedes marcar varias a la vez. MP3, WAV, M4A o FLAC, hasta 50 MB cada una.</span>
+                    </button>
+                ) : (
+                    <ul className="divide-y divide-white/[0.12] border-y border-white/[0.12]">
+                        {tracks.map((track) => (
+                            <li key={track.id} className="py-3">
+                                <div className="flex items-center gap-2">
+                                    <input
+                                        type="text"
+                                        value={track.title}
+                                        maxLength={TITLE_MAX}
+                                        disabled={isUploading || track.state === 'done'}
+                                        aria-label={`Título de ${track.file.name}`}
+                                        aria-invalid={!track.title.trim()}
+                                        placeholder="Título"
+                                        className="input min-w-0 flex-1"
+                                        onChange={(event) => patch(track.id, { title: event.target.value })}
+                                    />
+                                    <span className="grid h-11 w-11 shrink-0 place-items-center">
+                                        {track.state === 'uploading' ? (
+                                            <Loader2 className="h-5 w-5 animate-spin text-white" aria-label="Subiendo" />
+                                        ) : track.state === 'done' ? (
+                                            <Check className="h-5 w-5 text-emerald-300" aria-label="Subida" />
+                                        ) : (
+                                            <button type="button" disabled={isUploading} onClick={() => setTracks((current) => current.filter((item) => item.id !== track.id))} className="icon-btn" aria-label={`Quitar ${track.title || track.file.name}`}>
+                                                <X className="h-5 w-5" />
+                                            </button>
+                                        )}
+                                    </span>
+                                </div>
+                                <p className={cn('mt-1.5 text-sm', track.state === 'failed' ? 'text-red-300' : 'text-gray-400')}>
+                                    {track.state === 'failed' ? track.error : !track.title.trim() ? 'Ponle un título' : taken.has(normalizeName(track.title)) && track.state === 'ready' ? 'Ya hay una con este título en el grupo' : formatBytes(track.file.size)}
+                                </p>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+
+                {tracks.length > 0 && !isUploading && tracks.length < MAX_FILES ? (
+                    <button type="button" onClick={() => audioInput.current?.click()} className="btn-ghost !mt-2 -ml-3">
+                        <Plus className="h-4 w-4" />
+                        Añadir más
+                    </button>
+                ) : null}
+
+                {rejected.length > 0 ? (
+                    <ul className="space-y-1 text-sm text-red-300" role="alert">
+                        {rejected.map((problem) => (
+                            <li key={problem}>{problem}</li>
+                        ))}
+                    </ul>
+                ) : null}
+
+                {tracks.length > 0 ? (
+                    <>
+                        <div>
+                            <ArtistPicker members={members} value={artists} onChange={setPicked} disabled={isUploading} />
+                            {artists.length === 0 && members.length > 0 ? <p className="mt-2 text-sm text-red-300">Elige al menos un artista.</p> : null}
+                        </div>
+
+                        <div>
+                            <label className="label" htmlFor="upload-album">
+                                Álbum (opcional)
+                            </label>
+                            <input id="upload-album" list="upload-albums" className="input" value={album} maxLength={100} disabled={isUploading} onChange={(event) => setAlbum(event.target.value)} />
+                            <datalist id="upload-albums">
+                                {albums.map((name) => (
+                                    <option key={name} value={name} />
+                                ))}
+                            </datalist>
+                        </div>
+
+                        <div>
+                            <p className="label">Portada (opcional)</p>
+                            <input
+                                ref={coverInput}
+                                type="file"
+                                accept="image/*"
+                                className="hidden"
+                                onChange={(event) => {
+                                    const file = event.target.files?.[0]
+                                    event.target.value = ''
+                                    if (!file) return
+                                    const problem = validateImageFile(file)
+                                    setRejected(problem ? [problem] : [])
+                                    if (!problem) setCover(file)
+                                }}
+                            />
+                            <div className="flex items-center gap-3">
+                                <button type="button" disabled={isUploading} onClick={() => coverInput.current?.click()} className="grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-lg border border-dashed border-white/40" aria-label={cover ? 'Cambiar la portada' : 'Elegir una portada'}>
+                                    {coverUrl ? <img src={coverUrl} alt="" className="h-full w-full object-cover" /> : <ImagePlus className="h-6 w-6 text-gray-300" />}
+                                </button>
+                                {cover ? (
+                                    <button type="button" disabled={isUploading} onClick={() => setCover(null)} className="btn-ghost">
+                                        <RotateCcw className="h-4 w-4" />
+                                        Quitar portada
+                                    </button>
+                                ) : (
+                                    <p className="text-[15px] leading-snug text-gray-400">Sin portada, The Appden dibuja una distinta para cada canción.</p>
+                                )}
+                            </div>
+                        </div>
+                    </>
+                ) : null}
+            </div>
         </Modal>
     )
 }

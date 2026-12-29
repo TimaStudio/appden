@@ -5,7 +5,7 @@ import { useTribunal } from '@features/group-life/hooks'
 import { cn } from '@lib/utils'
 
 const TITLES: Record<TribunalTitle, { label: string; hint: string; icon: typeof Crown; tone: string }> = {
-    bank: { label: 'El Banco', hint: 'El Banco: es a quien más le deben', icon: Crown, tone: 'badge-amber' },
+    bank: { label: 'El Banco', hint: 'El Banco: es a quien más le deben', icon: Crown, tone: 'badge bg-white/[0.08] text-white' },
     defaulter: { label: 'Moroso oficial', hint: 'Moroso oficial: es quien más debe', icon: Siren, tone: 'badge-red' },
 }
 

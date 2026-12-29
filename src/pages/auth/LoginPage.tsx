@@ -75,8 +75,8 @@ const LoginPage: React.FC = () => {
 
     return (
         <AuthShell
-            title="Bienvenido de nuevo"
-            subtitle="Tu espacio privado para música, planes y cuentas con amigos."
+            title="Entra, está abierto"
+            subtitle="La música, las crónicas y las cuentas de tu grupo."
             footer={
                 <>
                     ¿No tienes cuenta?{' '}

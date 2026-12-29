@@ -12,6 +12,9 @@ import { ListSkeleton, Skeleton } from '@components/ui/LoadingSkeleton'
 import { PageHeader } from '@components/ui/PageHeader'
 import { useMusicLibrary } from '@features/music/hooks/useMusicLibrary'
 import { findAlbum, formatTotalDuration, randomIndex } from '@features/music/utils/library'
+import { useCoverField } from '@features/visuals/coverField'
+import { StretchTitle } from '@components/ui/StretchTitle'
+import { useMediaQuery } from '@hooks/useMediaQuery'
 import { ROUTES } from '@lib/constants'
 import type { Song } from '@/types'
 
@@ -24,12 +27,14 @@ const AlbumDetailPage: React.FC = () => {
     const [editingSong, setEditingSong] = useState<Song | null>(null)
 
     const album = findAlbum(albums, decodeURIComponent(albumId))
+    const field = useCoverField(album?.coverUrl, album?.coverSeed ?? albumId)
+    const isWide = useMediaQuery('(min-width: 768px)')
 
     if (isLoading) {
         return (
             <div className="page-shell">
                 <PageHeader back={ROUTES.ALBUMS} title="Álbum" />
-                <Skeleton className="mx-auto aspect-square w-56 rounded-3xl" />
+                <Skeleton className="h-72 w-full rounded-xl" />
                 <ListSkeleton count={5} />
             </div>
         )
@@ -61,24 +66,23 @@ const AlbumDetailPage: React.FC = () => {
 
     const meta = [album.year, `${album.songs.length} ${album.songs.length === 1 ? 'canción' : 'canciones'}`, formatTotalDuration(album.durationSeconds)]
         .filter(Boolean)
-        .join(' · ')
+        .join(', ')
 
     return (
         <div className="page-shell animate-fade-in">
             <PageHeader back={ROUTES.ALBUMS} title={<span className="sr-only">{album.title}</span>} className="-mb-4" />
 
-            <section className="flex flex-col items-center text-center md:flex-row md:items-end md:gap-6 md:text-left">
+            <section data-field style={field} className="overflow-hidden rounded-xl p-4 md:flex md:items-end md:gap-7 md:p-6">
                 <Cover
                     src={album.coverUrl}
                     alt={album.title}
                     seed={album.coverSeed}
                     sizes="224px"
-                    className="aspect-square w-56 rounded-3xl shadow-[0_24px_70px_rgba(0,0,0,0.5)] md:w-52"
+                    className="aspect-square w-[58%] rounded-lg md:w-60 md:shrink-0"
                     iconClassName="h-12 w-12"
                 />
-                <div className="mt-5 min-w-0 md:mt-0">
-                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-gray-500">Álbum</p>
-                    <h1 className="mt-1 font-headline text-3xl font-extrabold tracking-tight text-white md:text-4xl">{album.title}</h1>
+                <div className="mt-4 min-w-0 flex-1 md:mt-0">
+                    <StretchTitle as="h1" text={album.title} max={isWide ? 92 : 72} />
                     {album.artists.length > 0 ? (
                         <p className="mt-2 text-[15px] text-gray-300">
                             {album.artists.map((artist, index) => (
@@ -95,7 +99,7 @@ const AlbumDetailPage: React.FC = () => {
                             ))}
                         </p>
                     ) : null}
-                    <p className="mt-1 text-sm text-gray-500">{meta}</p>
+                    <p className="mt-1 text-[15px] text-gray-300">{meta}</p>
                 </div>
             </section>
 

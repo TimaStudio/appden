@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { Music } from 'lucide-react'
+import { Sleeve } from '@components/music/sleeve'
 import { coverAt, coverSrcSet } from '@lib/images'
 import { cn } from '@lib/utils'
 
@@ -8,29 +8,15 @@ interface CoverProps {
     alt: string
     className?: string
     iconClassName?: string
-    /** Seed used to pick the placeholder gradient when there is no artwork. */
+    /** Seed of the drawn sleeve when there is no artwork. */
     seed?: string
     children?: React.ReactNode
     /** Rendered width, so the browser downloads a copy of about that size. */
     sizes?: string
 }
 
-const placeholders = [
-    'from-[#2a3a6b] to-[#141a2e]',
-    'from-[#3b2a6b] to-[#16122b]',
-    'from-[#5a2448] to-[#1f0f1a]',
-    'from-[#1f4d4a] to-[#0d1d1c]',
-    'from-[#5a3a1a] to-[#21160b]',
-]
-
-function pick(seed: string): string {
-    let hash = 0
-    for (let i = 0; i < seed.length; i += 1) hash = (hash * 31 + seed.charCodeAt(i)) | 0
-    return placeholders[Math.abs(hash) % placeholders.length]
-}
-
 /** Square-ish artwork with a graceful fallback when the image is missing or fails. */
-export const Cover: React.FC<CoverProps> = ({ src, alt, className, iconClassName, seed, children, sizes = '48px' }) => {
+export const Cover: React.FC<CoverProps> = ({ src, alt, className, seed, children, sizes = '48px' }) => {
     const [failed, setFailed] = useState(false)
 
     useEffect(() => {
@@ -53,9 +39,7 @@ export const Cover: React.FC<CoverProps> = ({ src, alt, className, iconClassName
                     onError={() => setFailed(true)}
                 />
             ) : (
-                <div className={cn('grid h-full w-full place-items-center bg-gradient-to-br text-white/55', pick(seed ?? alt))}>
-                    <Music className={cn('h-5 w-5', iconClassName)} />
-                </div>
+                <Sleeve seed={seed ?? alt} className="h-full w-full" />
             )}
             {children}
         </div>

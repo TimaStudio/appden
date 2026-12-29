@@ -21,6 +21,7 @@ const SEED_FIELDS: { key: keyof ThemeSeeds; label: string }[] = [
 ]
 
 const STYLE_OPTIONS: { id: ThemeStyle; label: string }[] = [
+    { id: 'cara', label: 'Cara A / Cara B' },
     { id: 'plain', label: 'Liso' },
     { id: 'guarida', label: 'Guarida' },
     { id: 'aqua', label: 'Aqua (cristal y LCD)' },

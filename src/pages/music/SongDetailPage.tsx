@@ -2,21 +2,22 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Song } from '@/types'
-import { Calendar, Clock, Disc3, Edit2, Heart, MoreHorizontal, Music, Pause, Play } from 'lucide-react'
+import { Disc3, Edit2, Heart, MoreHorizontal, Music, Pause, Play } from 'lucide-react'
 import { songsService } from '@services/songs.service'
 import { useAuth } from '@hooks/useAuth'
 import { useActiveGroup } from '@hooks/useActiveGroup'
 import { usePlayerStore } from '@app/store/player.store'
-import { Avatar } from '@components/common/Avatar'
 import { LyricsPanel } from '@components/music/LyricsPanel'
 import { SongSocialPanel } from '@features/social/components/SongSocialPanel'
-import { Cover, EqualizerBars } from '@components/music/Cover'
+import { Cover } from '@components/music/Cover'
 import { EditSongForm } from '@components/music/EditSongForm'
 import { SongActionsSheet } from '@components/music/SongActionsSheet'
 import { EmptyState } from '@components/ui/EmptyState'
 import { ListSkeleton, Skeleton } from '@components/ui/LoadingSkeleton'
 import { PageHeader } from '@components/ui/PageHeader'
-import { useDominantColor } from '@features/player/hooks/useDominantColor'
+import { useCoverField } from '@features/visuals/coverField'
+import { StretchTitle } from '@components/ui/StretchTitle'
+import { useMediaQuery } from '@hooks/useMediaQuery'
 import { getSongAlbumRouteId, getSongMemberCredits } from '@features/music/utils/library'
 import { canEditSong } from '@features/music/utils/permissions'
 import { useFavoriteToggle } from '@hooks/useFavoriteToggle'
@@ -83,7 +84,8 @@ const SongDetailPage: React.FC = () => {
     }
 
     const favorite = useFavoriteToggle(song?.id, song?.is_favorite)
-    const tint = useDominantColor(song?.cover_url)
+    const field = useCoverField(song?.cover_url, song?.id ?? '')
+    const isWide = useMediaQuery('(min-width: 768px)')
 
     useEffect(() => {
         if (!song || sharedTimestamp == null) return
@@ -119,7 +121,7 @@ const SongDetailPage: React.FC = () => {
         return (
             <div className="page-shell">
                 <PageHeader back title={<span className="sr-only">Canción</span>} />
-                <Skeleton className="mx-auto aspect-square w-60 rounded-[2rem]" />
+                <Skeleton className="h-72 w-full rounded-xl" />
                 <ListSkeleton count={3} />
             </div>
         )
@@ -140,47 +142,18 @@ const SongDetailPage: React.FC = () => {
     const isCurrent = currentSong?.id === song.id
     const isThisPlaying = isCurrent && isPlaying
     const canEdit = canEditSong(song, userId)
-    const wash = tint ? `color-mix(in srgb, ${tint} 50%, transparent)` : 'rgb(var(--brand-600) / 0.3)'
 
     return (
         <div className="relative">
-            <div
-                className="pointer-events-none absolute inset-x-0 -top-[var(--header-h)] h-[34rem] transition-[background] duration-700"
-                style={{ background: `radial-gradient(90% 70% at 50% 0%, ${wash} 0%, transparent 72%)` }}
-            />
-
             <div className="page-shell relative animate-fade-in">
                 <PageHeader back title={<span className="sr-only">{song.title}</span>} className="-mb-4" />
 
-                <section className="flex flex-col items-center gap-6 text-center md:flex-row md:items-end md:gap-8 md:text-left">
-                    <div className="relative shrink-0">
-                        <div
-                            aria-hidden="true"
-                            className={cn('absolute -inset-4 rounded-[2.5rem] opacity-60 blur-2xl transition-opacity duration-700', isThisPlaying && 'animate-glow-pulse')}
-                            style={{ background: wash }}
-                        />
-                        <Cover
-                            src={song.cover_url}
-                            alt={song.title}
-                            seed={song.id}
-                            sizes="256px"
-                            className="relative aspect-square w-60 rounded-[2rem] shadow-[0_30px_80px_rgba(0,0,0,0.6)] ring-1 ring-white/15 md:w-64"
-                            iconClassName="h-14 w-14"
-                        >
-                            {isThisPlaying ? (
-                                <span className="absolute bottom-3 left-3 grid h-9 place-items-center rounded-full bg-black/55 px-3 text-brand-300 backdrop-blur-md">
-                                    <EqualizerBars playing className="h-3.5" />
-                                </span>
-                            ) : null}
-                        </Cover>
-                    </div>
+                <section data-field style={field} className="overflow-hidden rounded-xl p-4 md:flex md:items-end md:gap-7 md:p-6">
+                    <Cover src={song.cover_url} alt="" seed={song.id} sizes="(min-width: 768px) 256px, 55vw" className="aspect-square w-[58%] rounded-lg md:w-64 md:shrink-0" iconClassName="h-14 w-14" />
 
-                    <div className="reveal min-w-0">
-                        <p className="text-xs font-bold uppercase tracking-[0.22em] text-brand-300">Canción</p>
-                        <h1 className="text-balance mt-2 break-words font-headline text-4xl font-extrabold leading-[1.02] tracking-tight text-white md:text-6xl">
-                            {song.title}
-                        </h1>
-                        <p className="mt-3 text-base text-gray-300 md:text-lg">
+                    <div className="mt-4 min-w-0 flex-1 md:mt-0">
+                        <StretchTitle as="h1" text={song.title} live={isThisPlaying} max={isWide ? 92 : 72} />
+                        <p className="mt-1.5 text-[17px] font-medium text-white">
                             {memberCredits.length > 0 || externalCredits.length > 0 ? (
                                 <>
                                     {memberCredits.map((artist, index) => (
@@ -188,7 +161,7 @@ const SongDetailPage: React.FC = () => {
                                             {index > 0 ? ', ' : null}
                                             <Link
                                                 to={ROUTES.ARTIST(artist.profileId!)}
-                                                className="font-bold text-white underline-offset-4 transition-colors hover:text-brand-300 hover:underline"
+                                                className="font-bold text-white underline-offset-4 hover:underline"
                                             >
                                                 {artist.name}
                                             </Link>
@@ -207,38 +180,26 @@ const SongDetailPage: React.FC = () => {
                         </p>
                         {song.album_name ? (
                             albumRouteId ? (
-                                <Link to={ROUTES.ALBUM(albumRouteId)} className="mt-1.5 inline-flex items-center gap-1.5 text-sm text-gray-400 transition-colors hover:text-brand-300">
+                                <Link to={ROUTES.ALBUM(albumRouteId)} className="mt-1.5 inline-flex items-center gap-1.5 text-[15px] text-gray-300 underline-offset-4 hover:underline">
                                     <Disc3 className="h-4 w-4" />
                                     {song.album_name}
                                 </Link>
                             ) : (
-                                <p className="mt-1.5 inline-flex items-center gap-1.5 text-sm text-gray-400">
+                                <p className="mt-1.5 inline-flex items-center gap-1.5 text-[15px] text-gray-300">
                                     <Disc3 className="h-4 w-4" />
                                     {song.album_name}
                                 </p>
                             )
                         ) : null}
 
-                        <div className="mt-4 flex flex-wrap items-center justify-center gap-2 md:justify-start">
-                            {song.uploader ? (
-                                <Link to={ROUTES.ARTIST(song.uploaded_by)} className="chip !min-h-[2rem] !text-xs">
-                                    <Avatar src={song.uploader.avatar_url} name={song.uploader.display_name} size="xs" />
-                                    {song.uploader.display_name.split(' ')[0]}
-                                </Link>
-                            ) : null}
-                            <span className="chip !min-h-[2rem] !text-xs">
-                                <Clock className="h-3.5 w-3.5" />
-                                {formatDuration(song.duration_seconds)}
-                            </span>
-                            <span className="chip !min-h-[2rem] !text-xs">
-                                <Calendar className="h-3.5 w-3.5" />
-                                {formatDate(song.created_at)}
-                            </span>
-                        </div>
+                        <p className="mt-1.5 text-sm text-gray-300">
+                            {formatDuration(song.duration_seconds)}, {song.uploader ? `subida por ${song.uploader.display_name.split(' ')[0]} el ` : ''}
+                            {formatDate(song.created_at)}
+                        </p>
                     </div>
                 </section>
 
-                <div className="flex items-center justify-center gap-2.5 md:justify-start">
+                <div className="flex items-center gap-2">
                     <button onClick={handlePlay} className="btn-primary !min-h-[3.25rem] flex-1 !px-8 !text-base sm:flex-none" aria-label={isThisPlaying ? 'Pausar' : 'Reproducir'}>
                         {isThisPlaying ? <Pause className="h-5 w-5 fill-current" /> : <Play className="h-5 w-5 fill-current" />}
                         {isThisPlaying ? 'Pausar' : 'Reproducir'}
@@ -246,7 +207,7 @@ const SongDetailPage: React.FC = () => {
                     <button
                         type="button"
                         onClick={favorite.toggle}
-                        className={cn('btn-icon !h-[3.25rem] !w-[3.25rem]', favorite.isFavorite && '!border-pink-400/40 !bg-pink-500/15 text-pink-300')}
+                        className={cn('btn-icon !h-[3.25rem] !w-[3.25rem]', favorite.isFavorite && 'text-white')}
                         aria-label={favorite.isFavorite ? 'Quitar de favoritas' : 'Añadir a favoritas'}
                         aria-pressed={favorite.isFavorite}
                     >

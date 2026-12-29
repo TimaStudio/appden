@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import { MotionConfig, motion } from 'framer-motion'
 import { Bell, ChevronLeft, ChevronRight } from 'lucide-react'
+import { CreateMenu } from '@components/layout/CreateMenu'
 import { DemoBanner } from '@components/layout/DemoBanner'
 import { BottomNav } from '@components/layout/Navigation'
 import { GroupSwitcher } from '@components/layout/GroupSwitcher'
@@ -38,7 +39,6 @@ export const AppLayout: React.FC = () => {
     const [scrolled, setScrolled] = useState(false)
     const unread = useUnreadNotificationsCount()
     const { error: toastError } = useToast()
-    const isTablet = useMediaQuery('(min-width: 768px)')
     const isDesktop = useMediaQuery('(min-width: 1024px)')
     const sidebarCollapsed = useShellStore((state) => state.sidebarCollapsed)
     const history = useHistoryNav()
@@ -92,7 +92,7 @@ export const AppLayout: React.FC = () => {
                     className={cn(
                         'fixed left-0 right-0 top-0 z-50 pt-[env(safe-area-inset-top)] safe-left safe-right md:left-[var(--sidebar-w)] md:pl-0',
                         'transition-[left,background-color,border-color] duration-300 ease-[var(--shell-ease)]',
-                        scrolled ? 'border-b border-white/[0.06] bg-background/80 backdrop-blur-2xl' : 'border-b border-transparent bg-transparent'
+                        scrolled ? 'border-b border-white/[0.12] bg-background' : 'border-b border-transparent bg-background'
                     )}
                 >
                     <div
@@ -108,7 +108,7 @@ export const AppLayout: React.FC = () => {
                                         type="button"
                                         onClick={history.back}
                                         disabled={!history.canBack}
-                                        className="icon-btn h-9 w-9 bg-black/30 text-gray-200 disabled:opacity-35"
+                                        className="icon-btn h-9 w-9 text-gray-200 disabled:opacity-35"
                                         aria-label="Atrás"
                                         title="Atrás"
                                     >
@@ -118,7 +118,7 @@ export const AppLayout: React.FC = () => {
                                         type="button"
                                         onClick={history.forward}
                                         disabled={!history.canForward}
-                                        className="icon-btn h-9 w-9 bg-black/30 text-gray-200 disabled:opacity-35"
+                                        className="icon-btn h-9 w-9 text-gray-200 disabled:opacity-35"
                                         aria-label="Adelante"
                                         title="Adelante"
                                     >
@@ -126,11 +126,12 @@ export const AppLayout: React.FC = () => {
                                     </button>
                                 </div>
                             ) : null}
-                            {groupInHeader ? <GroupSwitcher compact={scrolled && !isTablet} /> : null}
+                            {groupInHeader ? <GroupSwitcher /> : null}
                         </div>
 
                         <div className="flex shrink-0 items-center gap-1 md:gap-2">
                             <SearchTrigger />
+                            <CreateMenu />
                             <Link
                                 to={ROUTES.NOTIFICATIONS}
                                 className={cn(
@@ -141,7 +142,7 @@ export const AppLayout: React.FC = () => {
                             >
                                 <Bell className="h-[22px] w-[22px]" />
                                 {unread > 0 ? (
-                                    <span className="absolute right-1.5 top-1.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-brand-500 px-1 text-[10px] font-bold leading-none text-white shadow-glow-brand ring-2 ring-background">
+                                    <span className="absolute right-1.5 top-1.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-white px-1 text-[10px] font-bold leading-none text-black ring-2 ring-background">
                                         {unread > 9 ? '9+' : unread}
                                     </span>
                                 ) : null}
@@ -178,7 +179,7 @@ export const AppLayout: React.FC = () => {
                         <React.Suspense fallback={<PageSkeleton />}>
                             <motion.div
                                 key={location.pathname}
-                                initial={{ opacity: 0, y: 10 }}
+                                initial={{ opacity: 0, y: 6 }}
                                 animate={{ opacity: 1, y: 0 }}
                                 transition={pageTransition}
                             >

@@ -1,4 +1,4 @@
-﻿import React from 'react'
+import React from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, Mail, Plus, Users, X } from 'lucide-react'
@@ -82,7 +82,7 @@ export default function GroupsPage() {
     return (
         <div className="page-shell animate-fade-in">
             <PageHeader
-                title="Social"
+                title="Grupo"
                 actions={
                     <button onClick={() => setShowForm(true)} className="btn-primary !px-4">
                         <Plus className="h-4 w-4" />

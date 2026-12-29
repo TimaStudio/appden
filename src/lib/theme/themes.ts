@@ -1,10 +1,10 @@
 // Theme presets and font pairings. Every theme is just a few seeds: the engine
 // (./engine.ts) derives the full token set, so custom themes work the same way.
 
-export type FontPairId = 'urbanist' | 'system' | 'syne' | 'shrikhand' | 'archivo' | 'deco' | 'rubik' | 'outfit'
+export type FontPairId = 'cara' | 'urbanist' | 'system' | 'syne' | 'shrikhand' | 'archivo' | 'deco' | 'rubik' | 'outfit'
 
 /** Visual treatment layered on top of the colours (see src/styles/themes.css). */
-export type ThemeStyle = 'guarida' | 'aqua' | 'neon' | 'tape' | 'brutal' | 'deco' | 'sticker' | 'soft' | 'plain'
+export type ThemeStyle = 'cara' | 'guarida' | 'aqua' | 'neon' | 'tape' | 'brutal' | 'deco' | 'sticker' | 'soft' | 'plain'
 
 export interface ThemeSeeds {
     /** App background. Its brightness decides light or dark mode. */
@@ -50,6 +50,7 @@ const GOOGLE = 'https://fonts.googleapis.com/css2?display=swap&'
 const SYSTEM_STACK = "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', system-ui, sans-serif"
 
 export const FONT_PAIRS: FontPair[] = [
+    { id: 'cara', label: 'Archivo variable', display: "'Archivo Variable', system-ui, sans-serif", body: "'Archivo Variable', system-ui, sans-serif", href: null },
     { id: 'urbanist', label: 'Urbanist', display: "'Urbanist', system-ui, sans-serif", body: "'Urbanist', system-ui, sans-serif", href: null },
     { id: 'system', label: 'Sistema (San Francisco)', display: SYSTEM_STACK, body: SYSTEM_STACK, href: null },
     {
@@ -84,13 +85,41 @@ export const FONT_PAIRS: FontPair[] = [
     { id: 'outfit', label: 'Outfit', display: "'Outfit', system-ui, sans-serif", body: "'Outfit', system-ui, sans-serif", href: `${GOOGLE}family=Outfit:wght@300..800` },
 ]
 
+const CARA_A: ThemeSeeds = { bg: '#d9dad6', surface: '#e8e9e5', accent: '#ff5a1f', accent2: '#0b6b3a', ink: '#0e0e0e' }
+const CARA = { font: 'cara', radius: 0.55, glass: false, style: 'cara' } as const
+
 export const THEME_PRESETS: ThemePreset[] = [
     // ---- The Appden ----
+    {
+        // Follows the light or dark setting of the phone: see resolveTheme().
+        id: 'cara',
+        family: 'appden',
+        label: 'Automático',
+        blurb: 'Cara A de día y Cara B de noche, como lo tengas en el móvil.',
+        seeds: CARA_A,
+        ...CARA,
+    },
+    {
+        id: 'cara-a',
+        family: 'appden',
+        label: 'Cara A',
+        blurb: 'Clara. Gris de equipo de sonido, tinta negra y naranja solo para lo que suena.',
+        seeds: CARA_A,
+        ...CARA,
+    },
+    {
+        id: 'cara-b',
+        family: 'appden',
+        label: 'Cara B',
+        blurb: 'La otra cara: la misma app con la luz apagada.',
+        seeds: { bg: '#0f100f', surface: '#1b1c1b', accent: '#ff5a1f', accent2: '#9bf5a0', ink: '#edeeea' },
+        ...CARA,
+    },
     {
         id: 'guarida',
         family: 'appden',
         label: 'Guarida',
-        blurb: 'Azul medianoche y luz de lámpara. El tema de la casa.',
+        blurb: 'Azul medianoche y luz de lámpara. El tema de antes.',
         seeds: { bg: '#0b0e1a', surface: '#131a2c', accent: '#ffb547', accent2: '#a99bff', ink: '#f4f1ea' },
         font: 'urbanist',
         radius: 1,
@@ -211,7 +240,10 @@ export const THEME_PRESETS: ThemePreset[] = [
     },
 ]
 
-export const DEFAULT_THEME_ID = 'guarida'
+/** Automatic preset: resolves to one of these two. */
+export const AUTO_THEME = { id: 'cara', light: 'cara-a', dark: 'cara-b' } as const
+
+export const DEFAULT_THEME_ID: string = AUTO_THEME.id
 
 export function findPreset(id: string | null | undefined): ThemePreset | undefined {
     return THEME_PRESETS.find((preset) => preset.id === id)

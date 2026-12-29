@@ -4,7 +4,7 @@
 import { storageNamespace } from '@lib/demo/flag'
 import { useSyncExternalStore } from 'react'
 import { BLACK, WHITE, contrast, ensureContrast, hexToRgb, isHexColor, luminance, mix, rgbToHex, triplet, type Rgb } from './color'
-import { DEFAULT_THEME_ID, FONT_PAIRS, THEME_PRESETS, findFontPair, findPreset, type ThemeConfig, type ThemeSeeds, type ThemeStyle } from './themes'
+import { AUTO_THEME, DEFAULT_THEME_ID, FONT_PAIRS, THEME_PRESETS, findFontPair, findPreset, type ThemeConfig, type ThemeSeeds, type ThemeStyle } from './themes'
 
 export type ThemeMode = 'dark' | 'light'
 
@@ -21,12 +21,11 @@ export interface ResolvedTheme extends ThemeConfig {
     mode: ThemeMode
 }
 
-const STORAGE_KEY = `${storageNamespace}:theme`
-const LEGACY_PALETTE_KEY = `${storageNamespace}:palette`
+/** New key since the 2027 redesign: everyone starts on the new default once, and the old choice stays untouched under `:theme`. */
+const STORAGE_KEY = `${storageNamespace}:theme-3`
 /** Read by the inline boot script in index.html to paint the right background before JS loads. */
 const BOOT_KEY = `${storageNamespace}:theme-boot`
-const LEGACY_IDS: Record<string, string> = { orange: 'naranja', green: 'guarida', violet: 'ultravioleta', mono: 'mono' }
-const STYLES: ThemeStyle[] = ['guarida', 'aqua', 'neon', 'tape', 'brutal', 'deco', 'sticker', 'soft', 'plain']
+const STYLES: ThemeStyle[] = ['cara', 'guarida', 'aqua', 'neon', 'tape', 'brutal', 'deco', 'sticker', 'soft', 'plain']
 
 const STEPS = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950] as const
 
@@ -109,15 +108,17 @@ function sanitizeConfig(value: unknown): ThemeConfig | null {
     if (!seeds || !(['bg', 'surface', 'accent', 'accent2', 'ink'] as const).every((key) => isHexColor(seeds[key]))) return null
     return {
         seeds: seeds as ThemeSeeds,
-        font: FONT_PAIRS.some((pair) => pair.id === raw.font) ? (raw.font as ThemeConfig['font']) : 'urbanist',
+        font: FONT_PAIRS.some((pair) => pair.id === raw.font) ? (raw.font as ThemeConfig['font']) : 'cara',
         radius: clampRadius(Number(raw.radius)),
         glass: raw.glass !== false,
         style: STYLES.includes(raw.style as ThemeStyle) ? (raw.style as ThemeStyle) : 'plain',
     }
 }
 
+const prefersDark = () => window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false
+
 function presetConfig(id: string): ThemeConfig {
-    const preset = findPreset(id) ?? findPreset(DEFAULT_THEME_ID)!
+    const preset = findPreset(id === AUTO_THEME.id ? (prefersDark() ? AUTO_THEME.dark : AUTO_THEME.light) : id) ?? findPreset(DEFAULT_THEME_ID)!
     return { seeds: { ...preset.seeds }, font: preset.font, radius: preset.radius, glass: preset.glass, style: preset.style }
 }
 
@@ -182,8 +183,6 @@ function readStored(): ThemeState {
             const presetId = findPreset(parsed.presetId) ? (parsed.presetId as string) : DEFAULT_THEME_ID
             return { presetId, custom: sanitizeConfig(parsed.custom) }
         }
-        const legacy = window.localStorage.getItem(LEGACY_PALETTE_KEY)
-        if (legacy && LEGACY_IDS[legacy]) return { presetId: LEGACY_IDS[legacy], custom: null }
     } catch {
         // Blocked storage or bad JSON: use the default.
     }
@@ -205,7 +204,6 @@ function commit(next: ThemeState, crossFade = false) {
     }
     try {
         window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
-        window.localStorage.removeItem(LEGACY_PALETTE_KEY)
     } catch {
         // The theme still applies for this session.
     }
@@ -217,6 +215,9 @@ export function initTheme(): void {
     state = readStored()
     resolved = resolveTheme(state)
     applyToDocument(resolved)
+    window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change', () => {
+        if (state.presetId === AUTO_THEME.id && !state.custom) commit(state, true)
+    })
 }
 
 /** Switches to a preset and drops any custom edits. */

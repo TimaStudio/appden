@@ -14,7 +14,7 @@ const SessionSplash: React.FC = () => (
         <AmbientBackground className="fixed" />
         <div className="relative flex flex-col items-center gap-5">
             <BrandMark className="h-14 w-14" animated />
-            <span className="font-headline text-sm font-extrabold uppercase tracking-[0.3em] text-white/80">The Appden</span>
+            <span className="font-headline text-xl font-extrabold text-white">The Appden</span>
         </div>
     </div>
 )

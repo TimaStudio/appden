@@ -1,8 +1,8 @@
-﻿import React, { useMemo } from 'react'
+import React, { useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion, type PanInfo } from 'framer-motion'
 import { useQueryClient } from '@tanstack/react-query'
-import { Bell, CheckCheck, FileText, ListMusic, MessageCircle, Music, Trash2, UserCheck, UserPlus, Users, Wallet, WalletCards } from 'lucide-react'
+import { Bell, BookOpen, CheckCheck, FileText, ListMusic, MessageCircle, Music, Trash2, UserCheck, UserPlus, Users, Wallet, WalletCards } from 'lucide-react'
 import { EmptyState } from '@components/ui/EmptyState'
 import { ErrorNotice } from '@components/ui/ErrorNotice'
 import { ListSkeleton } from '@components/ui/LoadingSkeleton'
@@ -22,6 +22,7 @@ const typeStyle: Record<string, { icon: React.ComponentType<{ className?: string
     file_uploaded: { icon: FileText, tone: 'bg-cyan-400/15 text-cyan-200' },
     friend_request: { icon: UserPlus, tone: 'bg-pink-400/15 text-pink-200' },
     friend_accepted: { icon: UserCheck, tone: 'bg-emerald-400/15 text-emerald-200' },
+    chronicle: { icon: BookOpen, tone: 'bg-white/[0.08] text-white' },
     group_invitation: { icon: Users, tone: 'bg-violet-400/15 text-violet-200' },
 }
 
@@ -38,6 +39,8 @@ function resourceRoute(notification: AppNotification): string | null {
             return ROUTES.DEBT(notification.resource_id!)
         case 'playlist':
             return ROUTES.PLAYLIST(notification.resource_id!)
+        case 'chronicle':
+            return ROUTES.CHRONICLE(notification.resource_id!)
         case 'file':
             return ROUTES.FILES
         default:
@@ -51,6 +54,7 @@ const refreshOnOpen: Record<string, string> = {
     friend_request: 'friends',
     friend_accepted: 'friends',
     group_invitation: 'group-invitations',
+    chronicle: 'chronicles',
 }
 
 function dayLabel(date: Date): string {
@@ -114,7 +118,7 @@ export default function NotificationsPage() {
             ) : (
                 groups.map(([label, items]) => (
                     <section key={label}>
-                        <h2 className="mb-2 px-1 text-xs font-semibold uppercase tracking-[0.14em] text-gray-500">{label}</h2>
+                        <h2 className="section-title mb-3">{label}</h2>
                         <ul className="list-group">
                             <AnimatePresence initial={false}>
                                 {items.map((notification) => (
@@ -162,7 +166,7 @@ const NotificationRow: React.FC<{ notification: AppNotification; onOpen: () => v
                 dragConstraints={{ left: 0, right: 0 }}
                 dragElastic={{ left: 0.9, right: 0 }}
                 onDragEnd={handleDragEnd}
-                className={cn('group relative flex touch-pan-y items-start gap-3 bg-surface-700 px-4 py-3.5', !notification.read && 'bg-brand-500/10')}
+                className={cn('group relative flex touch-pan-y items-start gap-3 bg-surface-700 px-4 py-3.5', !notification.read && 'bg-surface-600')}
             >
                 <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 items-start gap-3 text-left">
                     <span className={cn('mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-xl', style.tone)}>

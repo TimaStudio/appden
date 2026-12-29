@@ -114,10 +114,10 @@ const SocialPage: React.FC = () => {
 
     return (
         <div className="page-shell animate-fade-in">
-            <PageHeader title="Social" />
+            <PageHeader title="Grupo" />
             <SocialTabs active="feed" />
 
-            <section className="card p-4">
+            <section className="rounded-xl bg-white/[0.05] p-4">
                 <div className="flex gap-3">
                     <Avatar src={profile?.avatar_url} name={profile?.display_name} size="md" />
                     <div className="min-w-0 flex-1">
@@ -171,7 +171,7 @@ const SocialPage: React.FC = () => {
                     ))}
                 </div>
             ) : feed.error && posts.length === 0 ? (
-                <ErrorNotice title="No pudimos cargar el feed" error={feed.error} onRetry={() => void feed.refetch()} />
+                <ErrorNotice title="No pudimos cargar el tablón" error={feed.error} onRetry={() => void feed.refetch()} />
             ) : posts.length === 0 ? (
                 <EmptyState
                     icon={<MessageCircle className="h-6 w-6" />}
@@ -179,7 +179,7 @@ const SocialPage: React.FC = () => {
                     description="Escribe la primera: un plan, una canción que te ha flipado o un recordatorio para el grupo."
                 />
             ) : (
-                <div className="space-y-3">
+                <div>
                     <AnimatePresence initial={false}>
                         {posts.map((post) => (
                             <PostItem
@@ -232,7 +232,7 @@ const SocialPage: React.FC = () => {
             <ConfirmDialog
                 isOpen={!!deletingPost}
                 title="¿Eliminar publicación?"
-                description="Desaparecerá del feed de todo el mundo."
+                description="Desaparecerá del tablón para todo el mundo."
                 confirmLabel="Eliminar"
                 isLoading={deletePost.isPending}
                 onConfirm={() => deletingPost && deletePost.mutate(deletingPost)}
@@ -253,8 +253,8 @@ const AudienceChip: React.FC<{
         onClick={onClick}
         aria-pressed={active}
         className={cn(
-            'inline-flex min-h-[2.25rem] max-w-[11rem] shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors',
-            active ? 'border-brand-400/40 bg-brand-400/15 text-brand-200' : 'border-white/10 text-gray-400'
+            'inline-flex min-h-[2.75rem] max-w-[11rem] shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors',
+            active ? 'border-white bg-white text-black' : 'border-white/25 text-gray-300'
         )}
     >
         <Icon className="h-3.5 w-3.5 shrink-0" />
@@ -278,7 +278,7 @@ const PostItem: React.FC<{ post: Post; isMine: boolean; onLike: () => void; onMe
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, height: 0, marginTop: 0 }}
-            className="card relative overflow-hidden p-4"
+            className="relative overflow-hidden border-b border-white/[0.12] py-4"
         >
             <header className="flex items-start gap-3">
                 <Link to={authorHref} tabIndex={-1} aria-hidden="true" className="shrink-0 rounded-full">
@@ -290,16 +290,9 @@ const PostItem: React.FC<{ post: Post; isMine: boolean; onLike: () => void; onMe
                             {post.author?.display_name ?? 'Usuario'}
                         </Link>
                     </p>
-                    <p className="flex items-center gap-1.5 truncate text-xs text-gray-500">
-                        {post.author?.username ? <span className="truncate">@{post.author.username}</span> : null}
-                        {post.author?.username ? <span>·</span> : null}
-                        <time dateTime={post.created_at} className="shrink-0">{formatRelative(post.created_at)}</time>
-                        {post.visibility === 'group' ? (
-                            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white/[0.06] px-2 py-0.5 text-[11px] text-gray-400">
-                                <Users className="h-3 w-3" />
-                                {post.group?.name ?? 'Grupo'}
-                            </span>
-                        ) : null}
+                    <p className="text-sm text-gray-400">
+                        <time dateTime={post.created_at}>{formatRelative(post.created_at)}</time>
+                        {post.visibility === 'group' ? ` en ${post.group?.name ?? 'el grupo'}` : ', para todos'}
                     </p>
                 </div>
                 <button type="button" onClick={onMenu} className="icon-btn -mr-2 -mt-2 text-gray-500" aria-label="Opciones de la publicación">
@@ -307,7 +300,7 @@ const PostItem: React.FC<{ post: Post; isMine: boolean; onLike: () => void; onMe
                 </button>
             </header>
 
-            <p onDoubleClick={likeFromDoubleTap} className="mt-3 whitespace-pre-wrap break-words text-[15px] leading-relaxed text-gray-100">
+            <p onDoubleClick={likeFromDoubleTap} className="mt-2.5 max-w-prose whitespace-pre-wrap break-words text-[17px] leading-relaxed text-gray-100">
                 {post.content}
             </p>
 
@@ -320,7 +313,7 @@ const PostItem: React.FC<{ post: Post; isMine: boolean; onLike: () => void; onMe
                         transition={{ duration: 0.35 }}
                         className="pointer-events-none absolute inset-0 grid place-items-center"
                     >
-                        <Heart className="h-20 w-20 fill-pink-500 text-pink-500 drop-shadow-[0_6px_20px_rgba(236,72,153,0.5)]" />
+                        <Heart className="h-20 w-20 fill-current text-white" />
                     </motion.span>
                 ) : null}
             </AnimatePresence>
@@ -333,7 +326,7 @@ const PostItem: React.FC<{ post: Post; isMine: boolean; onLike: () => void; onMe
                     aria-label={post.liked_by_me ? 'Quitar me gusta' : 'Me gusta'}
                     className={cn(
                         '-ml-2 inline-flex min-h-[2.75rem] items-center gap-1.5 rounded-full px-2.5 text-sm font-medium transition-colors active:scale-95',
-                        post.liked_by_me ? 'text-pink-400' : 'text-gray-400'
+                        post.liked_by_me ? 'text-white' : 'text-gray-400'
                     )}
                 >
                     <Heart className={cn('h-5 w-5 transition-transform', post.liked_by_me && 'scale-110 fill-current')} />

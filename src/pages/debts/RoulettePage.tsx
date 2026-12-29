@@ -301,8 +301,8 @@ const Table: React.FC<{ groupId: string; groupName: string }> = ({ groupId, grou
                         disabled={busy}
                         onClick={() => change(() => setMode(value))}
                         className={cn(
-                            'min-h-[2.75rem] flex-1 rounded-full px-2 text-[13px] font-bold transition-colors disabled:opacity-60',
-                            mode === value ? 'bg-gradient-to-br from-brand-300 to-brand-500 text-on-brand' : 'text-gray-400 hover:text-white'
+                            'min-h-[2.75rem] flex-1 rounded-lg px-2 text-[13px] font-bold transition-colors disabled:opacity-60',
+                            mode === value ? 'bg-white text-black' : 'text-gray-400 hover:text-white'
                         )}
                     >
                         {label}

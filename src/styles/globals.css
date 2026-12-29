@@ -1,4 +1,13 @@
 @font-face {
+  font-family: 'Archivo Variable';
+  src: url('/fonts/Archivo-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
   font-family: 'Urbanist';
   src: url('/fonts/Urbanist-Variable.woff2') format('woff2');
   font-weight: 100 900;
@@ -221,9 +230,8 @@
 @layer components {
   .card {
     @apply rounded-2xl border;
-    background: linear-gradient(180deg, rgb(var(--surface-low) / 0.92), rgb(var(--surface-700) / 0.92));
+    background: rgb(var(--surface-low));
     border-color: var(--app-ghost-border);
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05);
   }
 
   .card-interactive {
@@ -242,28 +250,25 @@
   }
 
   .btn {
-    @apply inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-full font-semibold transition-[background-color,transform,opacity,border-color] duration-150 focus:outline-none active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45;
+    @apply inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-xl font-semibold transition-[background-color,transform,opacity,border-color] duration-150 focus:outline-none active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45;
     min-height: 2.75rem;
   }
 
   .btn-primary {
     @apply btn px-5 py-2.5 text-sm font-bold;
     color: rgb(var(--on-brand));
-    background-image: linear-gradient(135deg, rgb(var(--brand-300)) 0%, rgb(var(--brand-500)) 100%);
-    box-shadow: 0 10px 28px rgb(var(--brand-500) / 0.3), inset 0 1px 0 rgb(255 255 255 / 0.35);
+    background-color: rgb(var(--brand-500));
   }
 
   .btn-secondary {
     @apply btn px-4 py-2.5 text-sm text-white;
     background: rgb(var(--ink) / 0.07);
     border: 1px solid rgb(var(--ink) / 0.1);
-    backdrop-filter: blur(12px);
   }
 
   @media (hover: hover) {
     .btn-secondary:hover {
-      background: rgb(var(--brand-500) / 0.16);
-      border-color: rgb(var(--brand-500) / 0.4);
+      background: rgb(var(--ink) / 0.12);
     }
   }
 
@@ -305,7 +310,7 @@
   }
 
   .input {
-    @apply w-full rounded-2xl px-4 py-3 text-base text-white placeholder-gray-500 transition-[border-color,box-shadow] duration-150 sm:text-sm;
+    @apply w-full rounded-xl px-4 py-3 text-base text-white placeholder-gray-500 transition-[border-color,box-shadow] duration-150 sm:text-sm;
     background: var(--app-bg-high);
     border: 1px solid transparent;
     box-shadow: none;
@@ -414,12 +419,8 @@
 
   /* ---------- Shell: sidebar / rail ---------- */
   .shell-sidebar {
-    background:
-      radial-gradient(120% 50% at 0% 0%, rgb(var(--brand-500) / 0.14), transparent 60%),
-      radial-gradient(90% 40% at 100% 100%, rgb(var(--accent-soft) / 0.07), transparent 70%),
-      rgb(var(--surface-800) / 0.9);
-    border-right: 1px solid rgb(var(--ink) / 0.06);
-    backdrop-filter: blur(20px);
+    background: rgb(var(--surface-bg));
+    border-right: 1px solid rgb(var(--ink) / 0.1);
   }
 
   .nav-row {
@@ -472,10 +473,8 @@
 
   /* ---------- Player bar ---------- */
   .player-bar {
-    background: linear-gradient(180deg, rgb(var(--surface-low) / 0.86) 0%, rgb(var(--surface-bg) / 0.97) 100%);
-    border-top: 1px solid rgb(var(--brand-500) / 0.14);
-    box-shadow: 0 -18px 50px rgb(0 0 0 / calc(0.4 * var(--shadow-alpha, 1))), 0 -1px 40px rgb(var(--brand-500) / 0.06);
-    backdrop-filter: blur(24px) saturate(140%);
+    background: rgb(var(--surface-low));
+    border-top: 1px solid rgb(var(--ink) / 0.1);
   }
 
   /* Filled range input (volume): set --fill as a percentage inline. */
@@ -560,12 +559,11 @@
   }
 
   .text-gradient {
-    @apply bg-clip-text text-transparent;
-    background-image: linear-gradient(135deg, rgb(var(--brand-300)) 0%, rgb(var(--brand-500)) 55%, rgb(var(--accent-soft)) 100%);
+    color: rgb(var(--brand-300));
   }
 
   .glow-brand {
-    box-shadow: 0 0 22px rgb(var(--brand-500) / 0.4);
+    box-shadow: none;
   }
 
   .page-shell {
@@ -581,7 +579,7 @@
   }
 
   .page-kicker {
-    @apply font-label text-[11px] font-semibold uppercase tracking-[0.2em] text-brand-300;
+    @apply font-label text-sm font-medium text-gray-400;
   }
 
   .page-title {
@@ -679,8 +677,7 @@
 
   @media (hover: hover) and (pointer: fine) {
     .card-interactive:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 18px 44px rgb(0 0 0 / calc(0.38 * var(--shadow-alpha, 1))), 0 0 0 1px rgb(var(--brand-500) / 0.18), 0 10px 40px rgb(var(--brand-500) / 0.08);
+      border-color: rgb(var(--ink) / 0.22);
     }
 
     .list-row {
@@ -694,7 +691,6 @@
 
     .btn-primary:hover {
       filter: brightness(1.06);
-      box-shadow: 0 14px 38px rgb(var(--brand-500) / 0.42), inset 0 1px 0 rgb(255 255 255 / 0.4);
     }
 
     .group:hover [data-cover] img {
@@ -792,25 +788,21 @@
 
   /* Glass pill used for filters, tabs, meta info. */
   .chip {
-    @apply inline-flex min-h-[2.25rem] select-none items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[13px] font-semibold text-gray-300 transition-[background-color,color,border-color,transform] duration-150 active:scale-95;
+    @apply inline-flex min-h-[2.25rem] select-none items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 text-[13px] font-semibold text-gray-300 transition-[background-color,color,border-color,transform] duration-150 active:scale-95;
     background: rgb(var(--ink) / 0.06);
-    border: 1px solid rgb(var(--ink) / 0.09);
-    backdrop-filter: blur(12px);
+    border: 1px solid transparent;
   }
 
   .chip[aria-pressed='true'],
   .chip[data-active='true'] {
     color: rgb(var(--on-brand));
-    background-image: linear-gradient(135deg, rgb(var(--brand-300)), rgb(var(--brand-500)));
-    border-color: transparent;
-    box-shadow: 0 6px 20px rgb(var(--brand-500) / 0.3);
+    background: rgb(var(--brand-500));
   }
 
   @media (hover: hover) {
     .chip:hover:not([aria-pressed='true']):not([data-active='true']) {
       color: rgb(var(--ink));
-      background: rgb(var(--brand-500) / 0.14);
-      border-color: rgb(var(--brand-500) / 0.34);
+      background: rgb(var(--ink) / 0.11);
     }
   }
 
@@ -818,13 +810,9 @@
   .hero-card {
     position: relative;
     overflow: hidden;
-    border-radius: 1.75rem;
-    border: 1px solid rgb(var(--brand-500) / 0.2);
-    background:
-      radial-gradient(120% 90% at 0% 0%, rgb(var(--brand-500) / 0.2), transparent 60%),
-      radial-gradient(90% 70% at 100% 100%, rgb(var(--accent-soft) / 0.12), transparent 65%),
-      linear-gradient(180deg, rgb(var(--surface-low) / 0.9), rgb(var(--surface-700) / 0.95));
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 30px 80px rgb(var(--brand-500) / 0.1);
+    border-radius: calc(1.5rem * var(--radius-scale, 1));
+    background: rgb(var(--surface-low));
+    border: 1px solid var(--app-ghost-border);
   }
 
   .stat-tile {
@@ -839,24 +827,24 @@
   }
 
   .stat-label {
-    @apply mt-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-gray-500;
+    @apply mt-1.5 text-xs font-medium text-gray-400;
   }
 
   /* Ring + glow for the currently selected / playing item. */
   .is-active-glow {
-    border-color: rgb(var(--brand-500) / 0.7) !important;
-    box-shadow: inset 0 0 0 1px rgb(var(--brand-500) / 0.55), 0 12px 40px rgb(var(--brand-500) / 0.18);
+    border-color: rgb(var(--brand-500)) !important;
+    box-shadow: inset 0 0 0 1px rgb(var(--brand-500));
   }
 
   /* Underline tab strip (song detail, profile). */
   .tab-strip {
-    @apply flex gap-1 rounded-full p-1;
+    @apply flex gap-1 rounded-xl p-1;
     background: rgb(var(--ink) / 0.05);
     border: 1px solid rgb(var(--ink) / 0.07);
   }
 
   .tab-pill {
-    @apply relative flex-1 select-none whitespace-nowrap rounded-full px-4 py-2 text-center text-[13px] font-bold text-gray-400 transition-colors duration-150;
+    @apply relative flex-1 select-none whitespace-nowrap rounded-lg px-4 py-2 text-center text-[13px] font-bold text-gray-400 transition-colors duration-150;
   }
 
   .tab-pill[aria-selected='true'] {

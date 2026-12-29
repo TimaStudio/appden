@@ -69,23 +69,21 @@ const ToastItem: React.FC<ToastItemProps> = ({ toast, onDismiss }) => {
                 if (Math.abs(info.offset.x) > 80) onDismiss(toast.id)
             }}
             className={cn(
-                'relative overflow-hidden w-full max-w-sm rounded-[1.35rem] border backdrop-blur-2xl',
-                'bg-[linear-gradient(180deg,rgb(var(--surface-500)/0.94)_0%,rgb(var(--surface-800)/0.96)_100%)] shadow-card',
+                'relative overflow-hidden w-full max-w-sm rounded-xl border bg-surface-500 shadow-card',
                 accentClasses[toast.type]
             )}
         >
-            <div className="absolute inset-x-0 top-0 h-px bg-white/10" />
             <div className="flex items-start gap-3 p-4">
                 <div className="mt-0.5">{icons[toast.type]}</div>
                 <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold text-white">{toast.title}</p>
                     {toast.description ? (
-                        <p className="mt-1 text-xs leading-relaxed text-gray-400">{toast.description}</p>
+                        <p className="mt-0.5 text-sm leading-relaxed text-gray-300">{toast.description}</p>
                     ) : null}
                 </div>
                 <button
                     onClick={() => onDismiss(toast.id)}
-                    className="-m-1.5 grid h-8 w-8 shrink-0 place-items-center rounded-full text-gray-500 hover:text-white"
+                    className="-m-2.5 grid h-11 w-11 shrink-0 place-items-center rounded-full text-gray-500 hover:text-white"
                     aria-label="Cerrar"
                 >
                     <X className="w-4 h-4" />

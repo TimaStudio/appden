@@ -29,6 +29,13 @@ export interface RouletteSpin {
     currency: DebtCurrency
 }
 
+/** One go a day at guessing the group's songs. `marks` has the points of each round. */
+export interface GameResult {
+    score: number
+    marks: number[]
+    at: string
+}
+
 /**
  * `group_days/{groupId}_{YYYY-MM-DD}`: everything social that happened in a group in one day.
  * One document, so opening the app costs a single read. Each person only writes under their own uid.
@@ -40,6 +47,8 @@ export interface GroupDay {
     /** voter uid -> drop owner uid -> reaction */
     reactions: Record<string, Record<string, ReactionKind>>
     spins: Record<string, RouletteSpin[]>
+    /** Missing in days saved before the game existed. */
+    games?: Record<string, GameResult>
 }
 
 /** `local`: the server does not accept `group_days` yet, so it only lives on this device. */

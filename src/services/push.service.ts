@@ -14,7 +14,7 @@ export type PushStatus =
     | 'needs-install'
     | 'unsupported'
 
-export type PushEvent = 'song' | 'post' | 'debt' | 'debt_paid' | 'playlist'
+export type PushEvent = 'song' | 'post' | 'debt' | 'debt_paid' | 'playlist' | 'chronicle'
 
 async function api<T>(path: string, method: 'GET' | 'POST' | 'DELETE', body?: unknown): Promise<T> {
     const token = await auth.currentUser?.getIdToken()

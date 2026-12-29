@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Disc3, Edit2, FileText, Heart, ListEnd, ListMusic, ListPlus, Mic2, Pause, Play, Share2, Trash2 } from 'lucide-react'
+import { Disc3, Download, Edit2, FileText, Heart, ListEnd, ListMusic, ListPlus, Mic2, Pause, Play, Share2, Trash2 } from 'lucide-react'
 import { useAdvancedPlayerStore } from '@features/player/player.store'
 import type { PlayerSong } from '@features/player/player.types'
 import { ActionSheet, type ActionSheetItem } from '@components/ui/ActionSheet'
@@ -12,6 +12,7 @@ import { AddToPlaylistSheet } from '@components/music/AddToPlaylistSheet'
 import { ArtistPickerSheet } from '@components/music/ArtistPickerSheet'
 import { useAuth } from '@hooks/useAuth'
 import { useActiveGroup } from '@hooks/useActiveGroup'
+import { downloadSong } from '@features/music/utils/downloadSong'
 import { ROUTES } from '@lib/constants'
 import { songsService } from '@services/songs.service'
 import { getSongAlbumRouteId, getSongMemberCredits } from '@features/music/utils/library'
@@ -88,13 +89,22 @@ export const SongActionsSheet: React.FC<SongActionsSheetProps> = ({
         const url = `${window.location.origin}${ROUTES.SONG(song.id)}`
         try {
             if (navigator.share) {
-                await navigator.share({ title: song.title, text: `${song.title} · ${song.artist_name}`, url })
+                await navigator.share({ title: song.title, text: `${song.title}, de ${song.artist_name}`, url })
                 return
             }
             await navigator.clipboard.writeText(url)
             success('Enlace copiado', 'Solo lo podrán abrir los miembros del grupo.')
         } catch {
             // The user closed the share sheet.
+        }
+    }
+
+    const download = async () => {
+        info('Descargando…', song.title)
+        try {
+            await downloadSong(song)
+        } catch (error) {
+            toastError('No se pudo descargar', error instanceof Error ? error.message : undefined)
         }
     }
 
@@ -146,6 +156,7 @@ export const SongActionsSheet: React.FC<SongActionsSheetProps> = ({
             onSelect: () => navigate(ROUTES.SONG(song.id)),
             hidden: context === 'detail',
         },
+        { label: 'Descargar el original', icon: Download, onSelect: () => void download() },
         { label: 'Compartir', icon: Share2, onSelect: () => void share() },
         ...extraActions,
         { label: 'Editar', icon: Edit2, onSelect: () => onEdit?.(), hidden: !canEdit || !onEdit },
@@ -159,7 +170,7 @@ export const SongActionsSheet: React.FC<SongActionsSheetProps> = ({
                 onClose={onClose}
                 header={
                     <div className="flex items-start gap-4">
-                        <Cover src={song.cover_url} alt="" seed={song.id} sizes="80px" className="h-20 w-20 rounded-2xl shadow-[0_12px_32px_rgba(0,0,0,0.4)]" iconClassName="h-7 w-7" />
+                        <Cover src={song.cover_url} alt="" seed={song.id} sizes="80px" className="h-20 w-20 rounded-2xl" iconClassName="h-7 w-7" />
                         <div className="min-w-0 flex-1">
                             <p className="truncate text-lg font-bold text-white">{song.title}</p>
                             <p className="mt-0.5 text-sm text-gray-300">

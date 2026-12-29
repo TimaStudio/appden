@@ -9,7 +9,7 @@ import { EmptyState } from '@components/ui/EmptyState'
 import { ListSkeleton } from '@components/ui/LoadingSkeleton'
 import { PageHeader } from '@components/ui/PageHeader'
 import { ErrorNotice } from '@components/ui/ErrorNotice'
-import { Pager, PageSizePicker, usePagedList } from '@components/ui/Pagination'
+import { ShowMore, usePagedList } from '@components/ui/Pagination'
 import { MusicTabs } from '@components/music/MusicTabs'
 import { ROUTES } from '@lib/constants'
 import { Link } from 'react-router-dom'
@@ -56,11 +56,10 @@ const FavoritesPage: React.FC = () => {
                 />
             ) : (
                 <div className="space-y-2">
-                    <PageSizePicker list={list} />
                     {list.visible.map((song, index) => (
-                        <SongCard key={song.id} song={song} onPlay={() => setQueue(favorites, list.offset + index)} />
+                        <SongCard key={song.id} song={song} onPlay={() => setQueue(favorites, index)} />
                     ))}
-                    <Pager list={list} />
+                    <ShowMore list={list} />
                 </div>
             )}
         </div>

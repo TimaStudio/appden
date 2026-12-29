@@ -24,8 +24,8 @@ export const db = getFirestore(firebaseApp)
 // In the demo any read or write fails on the device instead of reaching the project.
 if (DEMO) void terminate(db)
 
-// Local end-to-end testing: `VITE_EMULATOR_HOST=127.0.0.1 npm run dev`. Never in a build.
-if (import.meta.env.DEV && import.meta.env.VITE_EMULATOR_HOST) {
+// Local end-to-end testing: `VITE_EMULATOR_HOST=127.0.0.1` with `npm run dev` or `vite build --mode emulator`. Never in the production build.
+if ((import.meta.env.DEV || import.meta.env.MODE === 'emulator') && import.meta.env.VITE_EMULATOR_HOST) {
     const host = import.meta.env.VITE_EMULATOR_HOST as string
     connectAuthEmulator(auth, `http://${host}:9099`, { disableWarnings: true })
     connectFirestoreEmulator(db, host, 8399)
@@ -45,7 +45,6 @@ export const STORAGE_BUCKETS = {
     COVERS: 'covers',
     SONGS: 'songs',
     FILES: 'files',
-    REPORTS: 'reports',
 } as const
 
 /** The Worker's URLs carry their expiry (`?e=`, over a day ahead): reuse them until an hour before. */

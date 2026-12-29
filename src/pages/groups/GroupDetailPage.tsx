@@ -1,4 +1,4 @@
-﻿import React from 'react'
+import React from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, ChevronDown, Link2, LogOut, Shield, Trash2, UserPlus, Users } from 'lucide-react'
@@ -258,20 +258,22 @@ export default function GroupDetailPage() {
                 </section>
             ) : null}
 
-            <section className="list-group">
-                {!isOwner && isManager ? (
-                    <button type="button" className="list-row text-red-300" onClick={() => setConfirm('leave')}>
-                        <LogOut className="h-5 w-5" />
-                        <span className="text-[15px] font-medium">Salir del grupo</span>
-                    </button>
-                ) : null}
-                {isOwner ? (
-                    <button type="button" className="list-row text-red-300" onClick={() => setConfirm('delete')}>
-                        <Trash2 className="h-5 w-5" />
-                        <span className="text-[15px] font-medium">Eliminar grupo</span>
-                    </button>
-                ) : null}
-            </section>
+            {isOwner || isManager ? (
+                <section className="list-group">
+                    {!isOwner && isManager ? (
+                        <button type="button" className="list-row text-red-300" onClick={() => setConfirm('leave')}>
+                            <LogOut className="h-5 w-5" />
+                            <span className="text-[15px] font-medium">Salir del grupo</span>
+                        </button>
+                    ) : null}
+                    {isOwner ? (
+                        <button type="button" className="list-row text-red-300" onClick={() => setConfirm('delete')}>
+                            <Trash2 className="h-5 w-5" />
+                            <span className="text-[15px] font-medium">Eliminar grupo</span>
+                        </button>
+                    ) : null}
+                </section>
+            ) : null}
 
             <Modal open={showInvite} onClose={() => setShowInvite(false)} title="Invitar al grupo" size="md">
                 <button

@@ -7,7 +7,7 @@ import { debtsService } from '@services/debts.service'
 import { applyReaction, applySpin, groupDaysService, MAX_SPINS_PER_DAY } from '@services/group-days.service'
 import { useToday } from '@features/group-life/day'
 import { computeTribunal } from '@features/group-life/insights'
-import type { DailyDrop, DaySource, GroupDay, ReactionKind, RouletteSpin } from '@features/group-life/types'
+import type { DailyDrop, DaySource, GameResult, GroupDay, ReactionKind, RouletteSpin } from '@features/group-life/types'
 import type { Debt } from '@/types'
 
 type DayResult = { day: GroupDay; source: DaySource }
@@ -66,6 +66,12 @@ export function useGroupDay() {
         onError: () => rollback('El resultado no se ha guardado en Momentos'),
     })
 
+    const game = useMutation({
+        mutationFn: (result: GameResult) => groupDaysService.saveGame(groupId!, today, userId!, result),
+        onMutate: (result) => optimistic((day) => ({ ...day, games: { ...day.games, [userId!]: result } })),
+        onError: () => rollback('No se pudo guardar tu puntuación'),
+    })
+
     const day = query.data?.day
     return {
         today,
@@ -78,6 +84,8 @@ export function useGroupDay() {
         drop,
         react,
         spin,
+        game,
+        myGame: userId ? day?.games?.[userId] : undefined,
     }
 }
 

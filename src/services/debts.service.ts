@@ -5,7 +5,7 @@ import { displayNameOf, fetchProfilesMap, getById, nowIso, queryDocs, sendNotifi
 import { generateStoragePath } from '@lib/utils'
 import { pushService } from '@services/push.service'
 import { amountToCents, centsToAmount } from '@features/debts/split'
-import type { Debt, DebtCurrency, DebtPayment } from '@/types'
+import type { Debt, DebtCurrency, DebtExpense, DebtPayment } from '@/types'
 
 export type DebtErrorKind = 'permission' | 'migration' | 'invalid' | 'network' | 'unknown'
 
@@ -28,6 +28,8 @@ export interface CreateDebtInput {
     currency: DebtCurrency
     concept: string
     dueDate?: string | null
+    expense?: DebtExpense
+    chronicleId?: string | null
 }
 
 export interface UpdateDebtInput {
@@ -91,6 +93,8 @@ function toDoc(groupId: string, input: CreateDebtInput, createdBy: string): Omit
         amount_paid: 0,
         created_by: createdBy,
         due_date: input.dueDate || null,
+        ...(input.expense ? { expense: input.expense } : {}),
+        ...(input.chronicleId ? { chronicle_id: input.chronicleId } : {}),
         created_at: now,
         updated_at: now,
     }

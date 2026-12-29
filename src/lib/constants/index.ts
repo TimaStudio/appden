@@ -1,4 +1,4 @@
-﻿// ============================================================
+// ============================================================
 // APP CONSTANTS
 // ============================================================
 
@@ -58,7 +58,7 @@ export const DEBT_STATUS_LABELS = {
 } as const
 
 // Pagination
-export const DEFAULT_PAGE_SIZE = 20
+export const DEFAULT_PAGE_SIZE = 40
 
 // Local storage keys
 export const STORAGE_KEYS = {
@@ -91,9 +91,9 @@ export const ROUTES = {
     PLAYLIST: (id: string) => `/playlists/${id}`,
     FAVORITES: '/favorites',
     CHANGELOG: '/changelog',
-    REPORT: '/report',
-    REPORTS: '/reports',
-    REPORT_DETAIL: (id: string) => `/reports/${id}`,
+    CHRONICLES: '/cronicas',
+    CHRONICLE: (id: string) => `/cronicas/${id}`,
+    GAME: '/juego',
     DEBTS: '/debts',
     DEBT: (id: string) => `/debts/${id}`,
     ROULETTE: '/debts/ruleta',

@@ -1,5 +1,4 @@
 import React from 'react'
-import { AmbientBackground, BrandMark } from '@components/ui/Brand'
 
 interface AuthShellProps {
     title: string
@@ -8,24 +7,23 @@ interface AuthShellProps {
     footer?: React.ReactNode
 }
 
-/** Shared full-height layout for login, register and password recovery. */
+/** Shared full-height layout for login, register and password recovery: the door of the house and the form. */
 export const AuthShell: React.FC<AuthShellProps> = ({ title, subtitle, children, footer }) => (
-    <div className="relative flex min-h-dvh flex-col overflow-hidden bg-background px-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-[calc(env(safe-area-inset-top)+2.5rem)]">
-        <AmbientBackground />
+    <div className="flex min-h-dvh flex-col bg-background md:grid md:grid-cols-2">
+        <div className="relative h-[34dvh] shrink-0 overflow-hidden bg-[#a9a79d] md:h-dvh">
+            <img src="/brand/puerta.webp" alt="" className="h-full w-full object-cover object-[50%_88%] md:object-bottom" />
+            <p className="absolute left-5 top-[calc(env(safe-area-inset-top)+1.25rem)] font-headline text-[clamp(2.25rem,11vw,3rem)] font-extrabold leading-[0.9] text-[#0e0e0e] md:left-10 md:top-10 md:text-7xl">
+                The
+                <br />
+                Appden
+            </p>
+        </div>
 
-        <div className="relative mx-auto flex w-full max-w-md flex-1 flex-col justify-center">
-            <div className="reveal mb-7 text-center">
-                <BrandMark className="mx-auto h-16 w-16 drop-shadow-[0_0_24px_rgb(var(--brand-500)/0.45)]" animated />
-                <p className="mt-4 font-headline text-sm font-extrabold uppercase tracking-[0.34em] text-white/85">The Appden</p>
-                <h1 className="text-balance mt-6 font-headline text-[2rem] font-extrabold leading-tight tracking-tight text-white">{title}</h1>
-                {subtitle ? <p className="mx-auto mt-2 max-w-xs text-[15px] text-gray-400">{subtitle}</p> : null}
-            </div>
-
-            <div className="rounded-[1.75rem] border border-white/10 bg-surface-700/60 p-5 shadow-[0_30px_90px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-2xl sm:p-6">
-                {children}
-            </div>
-
-            {footer ? <div className="mt-8 text-center text-sm text-gray-400">{footer}</div> : null}
+        <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-7 md:px-8">
+            <h1 className="page-title text-balance">{title}</h1>
+            {subtitle ? <p className="mt-2 text-[15px] text-gray-400">{subtitle}</p> : null}
+            <div className="mt-6">{children}</div>
+            {footer ? <div className="mt-7 text-sm text-gray-400">{footer}</div> : null}
         </div>
     </div>
 )

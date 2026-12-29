@@ -1,24 +1,25 @@
 import React, { useState } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, BellRing, CheckCircle, PlusCircle } from 'lucide-react'
+import { BellRing, CheckCircle, PlusCircle } from 'lucide-react'
 import { debtsService } from '@services/debts.service'
 import { useAuth } from '@hooks/useAuth'
 import { useActiveGroup } from '@hooks/useActiveGroup'
 import { useToast } from '@components/ui/Toast'
 import { Avatar } from '@components/common/Avatar'
-import { DebtAutomationPanel } from '@components/debts/DebtAutomationPanel'
 import { ReminderSheet } from '@features/group-life/components/ReminderSheet'
 import { ConfirmDialog } from '@components/ui/ConfirmDialog'
 import { formatMoney, formatDate, formatRelative, getDebtProgress } from '@lib/utils'
-import { DEBT_STATUS_LABELS } from '@lib/constants'
+import { DEBT_STATUS_LABELS, ROUTES } from '@lib/constants'
+import { EmptyState } from '@components/ui/EmptyState'
+import { Skeleton } from '@components/ui/LoadingSkeleton'
+import { PageHeader } from '@components/ui/PageHeader'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { paymentSchema, type PaymentFormData } from '@lib/validators'
 
 const DebtDetailPage: React.FC = () => {
     const { debtId } = useParams<{ debtId: string }>()
-    const navigate = useNavigate()
     const { userId } = useAuth()
     const { groupId } = useActiveGroup()
     const { success, warning, error: toastError } = useToast()
@@ -51,7 +52,7 @@ const DebtDetailPage: React.FC = () => {
             setReceiptFile(null)
             reset()
         },
-        onError: (err) => toastError('Error', err instanceof Error ? err.message : 'Error'),
+        onError: (err) => toastError('No se pudo guardar el pago', err instanceof Error ? err.message : undefined),
     })
 
     const { mutate: markAsPaid, isPending: isMarkingPaid } = useMutation({
@@ -63,21 +64,23 @@ const DebtDetailPage: React.FC = () => {
             success('Deuda saldada', 'Marcada como completamente pagada.')
             setShowMarkPaid(false)
         },
-        onError: (err) => toastError('Error', err instanceof Error ? err.message : 'Error'),
+        onError: (err) => toastError('No se pudo guardar el pago', err instanceof Error ? err.message : undefined),
     })
 
     if (isLoading) {
         return (
-            <div className="p-4 flex items-center justify-center min-h-screen">
-                <div className="w-8 h-8 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
+            <div className="page-shell" role="status" aria-label="Cargando la deuda">
+                <Skeleton className="h-56 w-full rounded-xl" />
+                <Skeleton className="h-12 w-full rounded-xl" />
             </div>
         )
     }
 
     if (!debt) {
         return (
-            <div className="p-4">
-                <p className="text-gray-400">Deuda no encontrada.</p>
+            <div className="page-shell">
+                <PageHeader back={ROUTES.DEBTS} title="Deuda" />
+                <EmptyState title="Esta deuda ya no existe" description="Puede que alguien la haya borrado." />
             </div>
         )
     }
@@ -87,19 +90,12 @@ const DebtDetailPage: React.FC = () => {
     const canRegisterPayment = userId === debt.debtor_id && !isPaid
 
     return (
-        <div className="p-4 md:p-6 max-w-xl mx-auto space-y-5 animate-fade-in">
-            {/* Back button */}
-            <button onClick={() => navigate(-1)} className="btn-ghost gap-2 -ml-1">
-                <ArrowLeft className="w-4 h-4" /> Volver
-            </button>
+        <div className="page-shell animate-fade-in">
+            <PageHeader back={ROUTES.DEBTS} title={debt.concept} description={formatDate(debt.created_at)} />
 
             {/* Debt header */}
             <div className="card p-5 space-y-4">
-                <div className="flex items-start justify-between">
-                    <div>
-                        <h1 className="text-xl font-bold text-white">{debt.concept}</h1>
-                        <p className="text-sm text-gray-400 mt-0.5">{formatDate(debt.created_at)}</p>
-                    </div>
+                <div className="flex items-start justify-end">
                     <span className={`badge ${debt.status === 'paid' ? 'badge-green' : debt.status === 'partial' ? 'badge-amber' : 'badge-red'}`}>
                         {DEBT_STATUS_LABELS[debt.status]}
                     </span>
@@ -161,7 +157,7 @@ const DebtDetailPage: React.FC = () => {
 
             {/* Actions */}
             {!isPaid && (
-                <div className="flex gap-3">
+                <div className="flex flex-wrap gap-2">
                     {canRegisterPayment && (
                         <button onClick={() => setShowPaymentForm((p) => !p)} className="btn-secondary flex-1">
                             <PlusCircle className="w-4 h-4" />
@@ -190,7 +186,7 @@ const DebtDetailPage: React.FC = () => {
                 <form onSubmit={handleSubmit((d) => registerPayment(d))} className="card p-4 space-y-3">
                     <h3 className="text-sm font-semibold text-white">Registrar pago parcial</h3>
                     <div>
-                        <label className="label" htmlFor="pay-amount">Importe *</label>
+                        <label className="label" htmlFor="pay-amount">Importe</label>
                         <input
                             id="pay-amount"
                             type="number"
@@ -198,7 +194,7 @@ const DebtDetailPage: React.FC = () => {
                             min="0.01"
                             max={debt.amount - debt.amount_paid}
                             className={`input ${errors.amount ? 'border-red-500' : ''}`}
-                            placeholder={`Máximo: ${(debt.amount - debt.amount_paid).toFixed(2)}`}
+                            placeholder={`Hasta ${formatMoney(debt.amount - debt.amount_paid, debt.currency)}`}
                             {...register('amount', { valueAsNumber: true })}
                         />
                         {errors.amount && <p className="text-xs text-red-400 mt-1">{errors.amount.message}</p>}
@@ -218,17 +214,15 @@ const DebtDetailPage: React.FC = () => {
                         />
                     </div>
                     <button type="submit" disabled={isPaymentPending} className="btn-primary w-full py-2.5">
-                        {isPaymentPending ? 'Guardando...' : 'Confirmar pago'}
+                        {isPaymentPending ? 'Guardando…' : 'Confirmar pago'}
                     </button>
                 </form>
             )}
 
-            {!isPaid ? <DebtAutomationPanel debt={debt} userId={userId!} /> : null}
-
             {/* Payment history */}
             {debt.payments && debt.payments.length > 0 && (
                 <section>
-                    <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">Historial de pagos</h2>
+                    <h2 className="section-title mb-3">Pagos</h2>
                     <div className="space-y-2">
                         {debt.payments.map((p) => (
                             <div key={p.id} className="card p-3 flex items-center gap-3">

@@ -16,12 +16,16 @@ import {
     type SplitItem,
     type SplitMode,
 } from '@features/debts/split'
+import { useChronicles } from '@features/chronicles/hooks'
+import { newId } from '@lib/firebase/db'
 import { debtsService } from '@services/debts.service'
 import { groupsService } from '@services/groups.service'
 import { cn, formatMoney } from '@lib/utils'
 import type { GroupMember } from '@/types'
 
 interface DebtSplitCalculatorProps {
+    /** Story the expense belongs to, already chosen. */
+    chronicleId?: string | null
     onClose: () => void
 }
 
@@ -67,7 +71,7 @@ function issueText(issue: SplitIssue, items: SplitItem[]): string {
     }
 }
 
-export const DebtSplitCalculator: React.FC<DebtSplitCalculatorProps> = ({ onClose }) => {
+export const DebtSplitCalculator: React.FC<DebtSplitCalculatorProps> = ({ onClose, chronicleId: initialChronicle }) => {
     const { userId } = useAuth()
     const { groupId, activeGroup } = useActiveGroup()
     const queryClient = useQueryClient()
@@ -81,6 +85,8 @@ export const DebtSplitCalculator: React.FC<DebtSplitCalculatorProps> = ({ onClos
 
     const [step, setStep] = useState<Step>(1)
     const [concept, setConcept] = useState('')
+    const [chronicleId, setChronicleId] = useState(initialChronicle ?? '')
+    const { data: chronicles = [] } = useChronicles()
     const [billText, setBillText] = useState('')
     const [tipPercent, setTipPercent] = useState(0)
     const [roundEuros, setRoundEuros] = useState(false)
@@ -119,8 +125,14 @@ export const DebtSplitCalculator: React.FC<DebtSplitCalculatorProps> = ({ onClos
     const step2Issues = result.issues.filter((issue) => !['bill_missing', 'no_payers', 'paid_mismatch'].includes(issue.code))
 
     const createDebts = useMutation({
-        mutationFn: () =>
-            debtsService.createDebts(
+        mutationFn: () => {
+            const expense = {
+                id: newId(),
+                total: centsToAmount(result.totalCents),
+                people: result.people.filter((person) => person.shareCents > 0 || person.paidCents > 0).length,
+                paid_by: result.people.filter((person) => person.paidCents > 0).map((person) => person.personId),
+            }
+            return debtsService.createDebts(
                 groupId!,
                 result.transfers.map((transfer) => ({
                     creditorId: transfer.toId,
@@ -128,13 +140,16 @@ export const DebtSplitCalculator: React.FC<DebtSplitCalculatorProps> = ({ onClos
                     amount: centsToAmount(transfer.cents),
                     currency: 'EUR' as const,
                     concept: concept.trim() || 'Gasto compartido',
+                    expense,
+                    chronicleId: chronicleId || null,
                 }))
-            ),
+            )
+        },
         onSuccess: ({ created, failed }) => {
             void queryClient.invalidateQueries({ queryKey: ['debts', groupId] })
             void queryClient.invalidateQueries({ queryKey: ['debts-summary', groupId] })
             if (failed.length === 0) {
-                toast.success(created.length === 1 ? 'Deuda creada' : `${created.length} deudas creadas`)
+                toast.success('Gasto apuntado')
                 onClose()
                 return
             }
@@ -191,10 +206,10 @@ export const DebtSplitCalculator: React.FC<DebtSplitCalculatorProps> = ({ onClos
                     onClick={() => createDebts.mutate()}
                 >
                     {createDebts.isPending
-                        ? 'Creando…'
+                        ? 'Guardando…'
                         : result.transfers.length === 0
                           ? 'Nadie debe nada'
-                          : `Crear ${result.transfers.length} ${result.transfers.length === 1 ? 'deuda' : 'deudas'}`}
+                          : 'Apuntar gasto'}
                 </button>
             </div>
         )
@@ -204,7 +219,7 @@ export const DebtSplitCalculator: React.FC<DebtSplitCalculatorProps> = ({ onClos
             open
             onClose={onClose}
             size="lg"
-            title="Repartir un gasto"
+            title="Apuntar un gasto"
             description={`Paso ${step} de 3 · ${step === 1 ? 'Cuánto y quién pagó' : step === 2 ? 'Quién participa' : 'Resultado'}`}
             footer={footer}
         >
@@ -232,6 +247,21 @@ export const DebtSplitCalculator: React.FC<DebtSplitCalculatorProps> = ({ onClos
                             onChange={(event) => setBillText(event.target.value)}
                         />
                     </div>
+                    {chronicles.length > 0 ? (
+                        <div>
+                            <label className="label" htmlFor="split-chronicle">
+                                Crónica <span className="font-normal text-gray-500">(opcional)</span>
+                            </label>
+                            <select id="split-chronicle" className="input" value={chronicleId} onChange={(event) => setChronicleId(event.target.value)}>
+                                <option value="">Ninguna</option>
+                                {chronicles.map((item) => (
+                                    <option key={item.id} value={item.id}>
+                                        {item.title}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+                    ) : null}
                     <div className="flex flex-wrap items-center gap-2">
                         <span className="text-xs font-semibold text-gray-400">Propina</span>
                         {TIP_OPTIONS.map((option) => (
@@ -445,7 +475,7 @@ export const DebtSplitCalculator: React.FC<DebtSplitCalculatorProps> = ({ onClos
                                         <span className="shrink-0 font-bold tabular text-white">{formatMoney(centsToAmount(transfer.cents))}</span>
                                     </div>
                                 ))}
-                                <p className="text-xs text-gray-500">Es el número mínimo de pagos. Al crearlas, cada deuda aparecerá en Cuentas.</p>
+                                <p className="text-xs text-gray-500">Es el número mínimo de pagos. Aparecerán juntos en Cuentas.</p>
                             </div>
                         )}
                     </div>
@@ -469,7 +499,7 @@ const Pill: React.FC<{ active: boolean; onClick: () => void; children: React.Rea
         className={cn(
             'inline-flex items-center rounded-full border font-semibold transition-colors',
             small ? 'min-h-[2rem] px-3 text-xs' : 'min-h-[2.5rem] px-4 text-sm',
-            active ? 'border-brand-400/40 bg-brand-400/15 text-brand-100' : 'border-white/10 text-gray-400',
+            active ? 'border-white bg-white text-black' : 'border-white/25 text-gray-300',
             className
         )}
     >
@@ -481,7 +511,7 @@ const CheckDot: React.FC<{ checked: boolean }> = ({ checked }) => (
     <span
         className={cn(
             'grid h-6 w-6 shrink-0 place-items-center rounded-full border transition-colors',
-            checked ? 'border-brand-300 bg-brand-400 text-black' : 'border-white/20'
+            checked ? 'border-white bg-white text-black' : 'border-white/35'
         )}
     >
         {checked ? <Check className="h-3.5 w-3.5" /> : null}

@@ -71,13 +71,13 @@ export const profileSchema = z.object({
 // ── Song validators ──────────────────────────────────────────
 
 export const songSchema = z.object({
-    title: z.string().min(1, 'El titulo es obligatorio').max(100),
+    title: z.string().min(1, 'El título es obligatorio').max(100),
     artist_credits: z
         .array(
             z
                 .object({
                     source: z.enum(['profile', 'manual']),
-                    profile_id: accountId('Selecciona un usuario valido').optional().or(z.literal('')),
+                    profile_id: accountId('Selecciona un usuario válido').optional().or(z.literal('')),
                     artist_name: z.string().max(100, 'El nombre del artista es demasiado largo').optional().or(z.literal('')),
                 })
                 .superRefine((credit, ctx) => {
@@ -99,7 +99,7 @@ export const songSchema = z.object({
                 })
         )
         .min(1, 'Anade al menos un artista.')
-        .max(6, 'Maximo 6 artistas por cancion.'),
+        .max(6, 'Máximo 6 artistas por canción.'),
     album_name: z.string().max(100).optional().or(z.literal('')),
 })
 

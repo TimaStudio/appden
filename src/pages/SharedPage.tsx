@@ -1,4 +1,4 @@
-﻿import React from 'react'
+import React from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { sharedLinksService } from '@services/shared-links.service'
@@ -59,7 +59,7 @@ const SharedPage: React.FC = () => {
                     </div>
                     <h1 className="text-xl font-bold text-white mb-2">Acceso privado</h1>
                     <p className="text-sm text-gray-400 mb-6">
-                        Este recurso es privado. Inicia sesion para verlo.
+                        Este recurso es privado. Inicia sesión para verlo.
                     </p>
                     <Link to={ROUTES.LOGIN} className="btn-primary">
                         Iniciar sesion
@@ -164,14 +164,14 @@ const SharedPlaylistPreview: React.FC<{ resourceId: string }> = ({ resourceId })
 
     return (
         <div className="card p-6 max-w-sm w-full space-y-4 text-center">
-            <div className="w-40 h-40 rounded-2xl bg-gradient-to-br from-brand-600 to-accent-purple mx-auto flex items-center justify-center">
+            <div className="w-40 h-40 rounded-lg bg-white/[0.1] mx-auto flex items-center justify-center">
                 <ListMusic className="w-12 h-12 text-white" />
             </div>
             <div>
                 <span className="badge badge-brand mb-3"><ListMusic className="w-3 h-3" /> Playlist</span>
                 <h2 className="text-xl font-bold text-white">{playlist.name}</h2>
                 {playlist.description && <p className="text-gray-400">{playlist.description}</p>}
-                <p className="text-sm text-gray-500 mt-1">{songCount} {songCount === 1 ? 'cancion' : 'canciones'}</p>
+                <p className="text-sm text-gray-500 mt-1">{songCount} {songCount === 1 ? 'canción' : 'canciones'}</p>
             </div>
         </div>
     )

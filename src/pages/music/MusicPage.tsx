@@ -15,8 +15,9 @@ import { EmptyState } from '@components/ui/EmptyState'
 import { ErrorNotice } from '@components/ui/ErrorNotice'
 import { ListSkeleton } from '@components/ui/LoadingSkeleton'
 import { PageHeader } from '@components/ui/PageHeader'
-import { Pager, PageSizePicker, usePagedList } from '@components/ui/Pagination'
+import { ShowMore, usePagedList } from '@components/ui/Pagination'
 import { Chip } from '@components/ui/Chip'
+import { normalizeName } from '@features/music/utils/library'
 import type { Song } from '@/types'
 
 type SortMode = 'recent' | 'title' | 'artist'
@@ -31,7 +32,7 @@ const MusicPage: React.FC = () => {
     const { userId } = useAuth()
     const { groupId, hasGroup } = useActiveGroup()
     const [searchParams, setSearchParams] = useSearchParams()
-    const [showUpload, setShowUpload] = useState(searchParams.get('subir') === '1')
+    const [showUpload, setShowUpload] = useState(false)
     const [editingSong, setEditingSong] = useState<Song | null>(null)
     const [search, setSearch] = useState('')
     const [sort, setSort] = useState<SortMode>('recent')
@@ -52,13 +53,13 @@ const MusicPage: React.FC = () => {
 
     const filtered = useMemo(() => {
         const source = [...(songs ?? [])]
-        const query = search.trim().toLowerCase()
+        const query = normalizeName(search)
         const matches = query
             ? source.filter(
                   (song) =>
-                      song.title.toLowerCase().includes(query) ||
-                      song.artist_name.toLowerCase().includes(query) ||
-                      (song.album_name ?? '').toLowerCase().includes(query)
+                      normalizeName(song.title).includes(query) ||
+                      normalizeName(song.artist_name).includes(query) ||
+                      normalizeName(song.album_name ?? '').includes(query)
               )
             : source
 
@@ -68,6 +69,7 @@ const MusicPage: React.FC = () => {
     }, [songs, search, sort])
 
     const list = usePagedList(filtered, `${groupId}|${search}|${sort}`)
+    const isUploadOpen = showUpload || searchParams.get('subir') === '1'
 
     const closeUpload = () => {
         setShowUpload(false)
@@ -130,7 +132,7 @@ const MusicPage: React.FC = () => {
                                 value={search}
                                 onChange={(event) => setSearch(event.target.value)}
                                 placeholder="Buscar título, artista o álbum"
-                                className="input !rounded-full pl-11 pr-11"
+                                className="input pl-11 pr-11"
                                 aria-label="Buscar canciones"
                             />
                             {search ? (
@@ -167,7 +169,6 @@ const MusicPage: React.FC = () => {
                     </div>
 
                     <section className="space-y-3">
-                        <PageSizePicker list={list} />
                         {isLoading || (!songs && !error) ? (
                             <ListSkeleton count={7} />
                         ) : error && !songs ? (
@@ -176,7 +177,7 @@ const MusicPage: React.FC = () => {
                             <EmptyState
                                 icon={<Music className="h-6 w-6" />}
                                 title={total === 0 ? 'Aún no hay canciones' : 'Sin resultados'}
-                                description={total === 0 ? 'Sube la primera canción del grupo y empezad a escuchar juntos.' : `Nada coincide con "${search}".`}
+                                description={total === 0 ? 'Sube la primera canción del grupo y empezad a escuchar juntos.' : `Nada coincide con «${search}».`}
                                 action={
                                     total === 0 ? (
                                         <button onClick={() => setShowUpload(true)} className="btn-primary">
@@ -196,18 +197,18 @@ const MusicPage: React.FC = () => {
                                     <SongCard
                                         key={song.id}
                                         song={song}
-                                        onPlay={() => setQueue(filtered, list.offset + index)}
+                                        onPlay={() => setQueue(filtered, index)}
                                         onEdit={() => setEditingSong(song)}
                                     />
                                 ))}
                             </div>
                         )}
-                        <Pager list={list} />
+                        <ShowMore list={list} />
                     </section>
                 </>
             )}
 
-            {showUpload ? <SongUploadForm onClose={closeUpload} /> : null}
+            {isUploadOpen && hasGroup ? <SongUploadForm onClose={closeUpload} /> : null}
             {editingSong ? <EditSongForm song={editingSong} onClose={() => setEditingSong(null)} /> : null}
         </div>
     )

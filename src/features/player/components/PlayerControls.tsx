@@ -39,12 +39,12 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
             <div className="flex items-center justify-between gap-2">
                 <button
                     onClick={onToggleShuffle}
-                    className={cn('icon-btn relative', isShuffle ? 'text-brand-300' : 'text-white/60')}
+                    className={cn('icon-btn relative', isShuffle ? 'text-white' : 'text-gray-400')}
                     aria-label={isShuffle ? 'Desactivar aleatorio' : 'Activar aleatorio'}
                     aria-pressed={isShuffle}
                 >
                     <Shuffle className="h-5 w-5" />
-                    {isShuffle ? <span className="absolute bottom-1 h-1 w-1 rounded-full bg-brand-300" /> : null}
+                    {isShuffle ? <span className="absolute bottom-1 h-1 w-1 rounded-full bg-white" /> : null}
                 </button>
 
                 <button onClick={onPrevious} className="player-skip icon-btn h-14 w-14 text-white" aria-label="Anterior">
@@ -53,7 +53,7 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
 
                 <button
                     onClick={onPlayPause}
-                    className="player-play grid h-[4.5rem] w-[4.5rem] place-items-center rounded-full bg-gradient-to-br from-brand-300 to-brand-500 text-on-brand shadow-[0_16px_44px_rgb(var(--brand-500)/0.45)] transition-transform active:scale-95"
+                    className="player-play grid h-[4.75rem] w-[4.75rem] place-items-center rounded-full bg-brand-500 text-on-brand transition-transform active:scale-95"
                     aria-label={isPlaying ? 'Pausar' : 'Reproducir'}
                 >
                     <PlayPauseIcon playing={isPlaying} className="h-8 w-8" />
@@ -65,16 +65,16 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
 
                 <button
                     onClick={onCycleRepeat}
-                    className={cn('icon-btn relative', repeatMode !== 'off' ? 'text-brand-300' : 'text-white/60')}
+                    className={cn('icon-btn relative', repeatMode !== 'off' ? 'text-white' : 'text-gray-400')}
                     aria-label={repeatLabel(repeatMode)}
                 >
                     {repeatMode === 'one' ? <Repeat1 className="h-5 w-5" /> : <Repeat className="h-5 w-5" />}
-                    {repeatMode !== 'off' ? <span className="absolute bottom-1 h-1 w-1 rounded-full bg-brand-300" /> : null}
+                    {repeatMode !== 'off' ? <span className="absolute bottom-1 h-1 w-1 rounded-full bg-white" /> : null}
                 </button>
             </div>
 
             {showVolume ? (
-                <div className="flex items-center gap-3 text-white/60">
+                <div className="flex items-center gap-3 text-gray-400">
                     <button onClick={() => onVolumeChange(volume === 0 ? 0.8 : 0)} className="icon-btn h-9 w-9" aria-label={volume === 0 ? 'Activar sonido' : 'Silenciar'}>
                         <VolumeIcon className="h-4 w-4" />
                     </button>

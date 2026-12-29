@@ -1,4 +1,4 @@
-﻿import React from 'react'
+import React from 'react'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, Search, Send } from 'lucide-react'
@@ -75,7 +75,7 @@ export const GroupInvitationsPanel: React.FC<GroupInvitationsPanelProps> = ({ gr
 
     const invite = useMutation({
         mutationFn: (person: PersonSummary) => groupInvitationsService.invite({ groupId, invitedBy: userId!, invitedUserId: person.id }),
-        onSuccess: (_data, person) => toast.success('Invitación enviada', `${firstName(person.display_name)} la verá en Social · Grupos.`),
+        onSuccess: (_data, person) => toast.success('Invitación enviada', `${firstName(person.display_name)} la verá en Grupo, pestaña Grupos.`),
         onError: (error) => toast.error('No se pudo invitar', error instanceof Error ? error.message : undefined),
         onSettled: refresh,
     })

@@ -8,10 +8,6 @@ export type GroupRole = 'owner' | 'admin' | 'member'
 export type DebtStatus = 'pending' | 'partial' | 'paid'
 export type DebtCurrency = 'EUR' | 'USD' | 'GBP' | 'MXN'
 export type DebtSplitMode = 'equal' | 'percentage' | 'exact'
-export type DebtReminderFrequency = 'suave' | 'normal' | 'estricto'
-export type DebtInstallmentStatus = 'pending' | 'paid' | 'overdue'
-export type GroupGoalStatus = 'active' | 'completed' | 'archived'
-export type GroupGoalType = 'debt_reduction' | 'zero_overdue' | 'custom'
 export type FileCategory = 'image' | 'document'
 export type SharedLinkVisibility = 'private' | 'limited'
 export type SharedLinkResourceType = 'song' | 'playlist' | 'debt' | 'file'
@@ -26,6 +22,7 @@ export type NotificationType =
     | 'friend_request'
     | 'friend_accepted'
     | 'group_invitation'
+    | 'chronicle'
 
 // -- Profile --
 
@@ -291,40 +288,6 @@ export interface GroupActivity {
     song?: Pick<Song, 'id' | 'title' | 'artist_name' | 'cover_url'>
 }
 
-export type ChangelogType = 'feature' | 'fix' | 'improvement'
-
-export interface ChangelogEntry {
-    id: string
-    group_id: string
-    version: string
-    title: string
-    description: string
-    type: ChangelogType
-    created_by: string | null
-    release_date: string
-    created_at: string
-}
-
-export type ReportType = 'bug' | 'error' | 'improvement'
-export type ReportStatus = 'open' | 'in_review' | 'resolved' | 'closed'
-export type ReportSeverity = 'low' | 'medium' | 'high' | 'critical'
-
-export interface Report {
-    id: string
-    group_id: string | null
-    user_id: string
-    type: ReportType
-    title: string
-    description: string
-    reproduction_steps: string | null
-    steps: string | null
-    severity: ReportSeverity | null
-    image_url: string | null
-    status: ReportStatus
-    created_at: string
-    updated_at: string
-}
-
 // -- Favorite --
 
 export interface Favorite {
@@ -350,6 +313,8 @@ export interface Playlist {
     // Joined
     creator?: Profile
     song_count?: number
+    /** Every song by position. A song deleted from the library can still be listed here. */
+    song_ids?: string[]
     /** First song ids by position, used to build the cover mosaic. */
     preview_song_ids?: string[]
     songs?: PlaylistSong[]
@@ -384,10 +349,23 @@ export interface Debt {
     created_by?: string | null
     /** Optional due date, YYYY-MM-DD (migration 017). */
     due_date?: string | null
+    /** Expense this debt comes from: everybody's part of the same bill shares it. */
+    expense?: DebtExpense | null
+    /** Story (trip, dinner…) the expense belongs to. */
+    chronicle_id?: string | null
     // Joined
     creditor?: Profile
     debtor?: Profile
     payments?: DebtPayment[]
+}
+
+export interface DebtExpense {
+    id: string
+    /** Whole bill, in the currency of the debt. */
+    total: number
+    /** How many people shared it, payers included. */
+    people: number
+    paid_by: string[]
 }
 
 export interface DebtPayment {
@@ -403,86 +381,6 @@ export interface DebtPayment {
     created_at: string
     // Joined
     payer?: Profile
-}
-
-export interface DebtReminder {
-    id: string
-    debt_id: string
-    group_id: string
-    debtor_id: string
-    created_by: string
-    frequency: DebtReminderFrequency
-    channels: {
-        push: boolean
-        email: boolean
-        whatsapp: boolean
-    }
-    next_run_at: string | null
-    last_sent_at: string | null
-    active: boolean
-    created_at: string
-    updated_at: string
-}
-
-export interface DebtInstallment {
-    id: string
-    debt_id: string
-    installment_number: number
-    amount: number
-    due_date: string
-    status: DebtInstallmentStatus
-    paid_at: string | null
-    created_at: string
-}
-
-export interface GroupSettlementTransfer {
-    from_user_id: string
-    to_user_id: string
-    amount: number
-    currency: DebtCurrency
-}
-
-export interface MonthlyDebtSummary {
-    month: string
-    total_created: number
-    total_paid: number
-    pending_amount: number
-    overdue_amount: number
-    active_debts: number
-}
-
-export interface GroupFinancialHealth {
-    score: number
-    status: 'excellent' | 'healthy' | 'warning' | 'critical'
-    indicators: {
-        overdueRatio: number
-        repaymentRatio: number
-        concentrationRatio: number
-    }
-}
-
-export interface GroupGoal {
-    id: string
-    group_id: string
-    created_by: string
-    title: string
-    target_type: GroupGoalType
-    target_value: number
-    current_value: number
-    deadline: string | null
-    status: GroupGoalStatus
-    created_at: string
-    updated_at: string
-}
-
-export interface UserBadge {
-    id: string
-    group_id: string
-    user_id: string
-    badge_key: string
-    badge_label: string
-    awarded_at: string
-    payload: Record<string, unknown>
 }
 
 export interface GroupMemberPermission {
@@ -537,7 +435,7 @@ export interface AppNotification {
     title: string
     body: string
     read: boolean
-    resource_type: SharedLinkResourceType | 'post' | null
+    resource_type: SharedLinkResourceType | 'post' | 'chronicle' | null
     resource_id: string | null
     created_at: string
 }

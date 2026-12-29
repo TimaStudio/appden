@@ -61,13 +61,13 @@ export const SongCard: React.FC<SongCardProps> = ({ song, onPlay, showArtist = t
             <div
                 {...longPress}
                 className={cn(
-                    'group flex select-none items-center gap-3 rounded-2xl py-1.5 pl-1.5 pr-0.5 transition-[background-color,transform] duration-200 [-webkit-touch-callout:none] active:scale-[0.985]',
-                    isCurrentSong ? 'bg-brand-500/[0.1] shadow-[inset_3px_0_0_rgb(var(--brand-500))]' : 'active:bg-white/[0.05] md:hover:translate-x-0.5 md:hover:bg-white/[0.045]'
+                    'group flex select-none items-center gap-3 rounded-xl py-1.5 pl-1.5 pr-0.5 transition-[background-color,transform] duration-200 [-webkit-touch-callout:none] active:scale-[0.985]',
+                    isCurrentSong ? 'bg-white/[0.07]' : 'active:bg-white/[0.06] md:hover:bg-white/[0.05]'
                 )}
             >
                 {index != null ? (
                     <span className="grid w-6 shrink-0 place-items-center text-center text-sm font-medium tabular text-gray-500">
-                        {isCurrentSong ? <EqualizerBars playing={isThisPlaying} className="text-brand-300" /> : index + 1}
+                        {isCurrentSong ? <EqualizerBars playing={isThisPlaying} className="text-brand-500" /> : index + 1}
                     </span>
                 ) : null}
 
@@ -78,27 +78,27 @@ export const SongCard: React.FC<SongCardProps> = ({ song, onPlay, showArtist = t
                     aria-label={isThisPlaying ? `Pausar ${song.title}` : `Reproducir ${song.title}`}
                 >
                     {hideCover ? null : (
-                        <Cover src={song.cover_url} alt="" seed={song.id} className="h-12 w-12 rounded-xl shadow-[0_6px_16px_rgba(0,0,0,0.4)] ring-1 ring-white/10">
+                        <Cover src={song.cover_url} alt="" seed={song.id} className="h-[3.25rem] w-[3.25rem] rounded-lg">
                             {isCurrentSong && index == null ? (
-                                <span className="absolute inset-0 grid place-items-center bg-black/45 text-white">
+                                <span className="absolute inset-0 grid place-items-center bg-[#0e0e0e]/60 text-brand-500">
                                     <EqualizerBars playing={isThisPlaying} />
                                 </span>
                             ) : (
-                                <span className="absolute inset-0 hidden place-items-center bg-black/45 text-white md:group-hover:grid">
+                                <span className="absolute inset-0 hidden place-items-center bg-[#0e0e0e]/60 text-white md:group-hover:grid">
                                     <Play className="ml-0.5 h-5 w-5 fill-current" />
                                 </span>
                             )}
                         </Cover>
                     )}
                     <span className="min-w-0 flex-1">
-                        <span className={cn('block truncate text-[15px] font-bold', isCurrentSong ? 'text-brand-300' : 'text-white')}>
+                        <span className={cn('block truncate text-base font-semibold text-white', isCurrentSong && 'font-extrabold')}>
                             {song.title}
                         </span>
                         <span className="mt-0.5 flex items-center gap-1.5 text-[13px] text-gray-400">
-                            {favorite.isFavorite ? <Heart className="h-3 w-3 shrink-0 fill-pink-400 text-pink-400" aria-label="Favorita" /> : null}
+                            {favorite.isFavorite ? <Heart className="h-3 w-3 shrink-0 fill-current text-white" aria-label="Favorita" /> : null}
                             <span className="truncate">
                                 {subtitle}
-                                {song.duration_seconds ? <span className="text-gray-500"> · {formatDuration(song.duration_seconds)}</span> : null}
+                                {song.duration_seconds ? <span className="ml-2 tabular">{formatDuration(song.duration_seconds)}</span> : null}
                             </span>
                         </span>
                     </span>
@@ -107,7 +107,7 @@ export const SongCard: React.FC<SongCardProps> = ({ song, onPlay, showArtist = t
                 <button
                     type="button"
                     onClick={favorite.toggle}
-                    className={cn('icon-btn hidden md:inline-grid', favorite.isFavorite ? 'text-pink-400' : 'text-gray-500')}
+                    className={cn('icon-btn hidden md:inline-grid', favorite.isFavorite ? 'text-white' : 'text-gray-500')}
                     aria-label={favorite.isFavorite ? 'Quitar de favoritas' : 'Añadir a favoritas'}
                     aria-pressed={favorite.isFavorite}
                 >

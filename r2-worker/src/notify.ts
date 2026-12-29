@@ -7,7 +7,7 @@ import { getDocument, queryArrayContains, type Doc } from './firestore'
 import { HttpError, type Env, type ExecutionContextLike } from './shared'
 import { isPushEndpoint, sendPush, type PushSubscriptionData } from './webpush'
 
-export type NotifyKind = 'song' | 'post' | 'debt' | 'debt_paid' | 'playlist'
+export type NotifyKind = 'song' | 'post' | 'debt' | 'debt_paid' | 'playlist' | 'chronicle'
 
 /** Private prefixes inside the bucket. `canRead` only allows the media buckets, so they are never served. */
 const SUBSCRIPTIONS = '_push/'
@@ -112,7 +112,7 @@ async function groupMembers(env: Env, token: string, groupId: unknown): Promise<
     return list(group?.member_ids)
 }
 
-const COLLECTION: Record<NotifyKind, string> = { song: 'songs', post: 'posts', debt: 'debts', debt_paid: 'debts', playlist: 'playlists' }
+const COLLECTION: Record<NotifyKind, string> = { song: 'songs', post: 'posts', debt: 'debts', debt_paid: 'debts', playlist: 'playlists', chronicle: 'chronicles' }
 
 /**
  * Validates the event and returns who to tell and what to say, or null when
@@ -137,6 +137,12 @@ async function describeEvent(
     if (kind === 'playlist') {
         if (item.created_by !== userId || !isFresh(item.created_at)) return null
         const message = { title: 'Nueva playlist', body: `${name} ha creado «${clip(str(item.name), 80)}»`, url: `/playlists/${item.id}`, tag }
+        return { recipients: await groupMembers(env, token, item.group_id), messageFor: () => message }
+    }
+
+    if (kind === 'chronicle') {
+        if (item.created_by !== userId || !isFresh(item.created_at)) return null
+        const message = { title: 'Nueva crónica', body: `${name} ha abierto «${clip(str(item.title), 80)}». Cuenta tu parte.`, url: `/cronicas/${item.id}`, tag }
         return { recipients: await groupMembers(env, token, item.group_id), messageFor: () => message }
     }
 

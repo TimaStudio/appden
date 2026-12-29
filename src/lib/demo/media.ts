@@ -135,6 +135,9 @@ export async function resolveDemoMedia(path: string): Promise<string | null> {
     const cover = /demo:cover\/([\w-]+)$/.exec(path)
     if (cover) return demoCover(cover[1])
 
+    const photo = /demo:photo\/([\w-]+)$/.exec(path)
+    if (photo) return `/demo/${photo[1]}.webp`
+
     const audio = /demo:audio\/([\w-]+)$/.exec(path)
     const track = audio && DEMO_TRACKS.find((item) => item.id === audio[1])
     if (!track) return /^(data|blob):/.test(path) ? path : null

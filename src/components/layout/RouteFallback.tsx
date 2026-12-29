@@ -16,7 +16,7 @@ export const PageSkeleton: React.FC = () => (
             <Bone className="h-10 w-24 rounded-full" />
             <Bone className="h-10 w-20 rounded-full" />
         </div>
-        <Bone className="h-32 w-full rounded-[1.25rem]" />
+        <Bone className="h-32 w-full rounded-2xl" />
         <div className="space-y-3">
             {Array.from({ length: 5 }).map((_, index) => (
                 <div key={index} className="flex items-center gap-3">
@@ -38,7 +38,7 @@ export const AppSplash: React.FC = () => (
         <AmbientBackground className="fixed" />
         <div className="relative flex flex-col items-center gap-5">
             <BrandMark className="h-14 w-14" animated />
-            <span className="font-headline text-sm font-extrabold uppercase tracking-[0.3em] text-white/80">The Appden</span>
+            <span className="font-headline text-xl font-extrabold text-white">The Appden</span>
             <span className="skeleton-shimmer h-1 w-24 rounded-full" />
         </div>
     </div>

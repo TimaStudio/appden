@@ -1,4 +1,4 @@
-﻿import React from 'react'
+import React from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Check, ChevronRight, Inbox, MoreHorizontal, Search, UserMinus, UserPlus, UserRound, Users, X } from 'lucide-react'
@@ -80,7 +80,7 @@ export default function ConnectionsPage() {
 
     return (
         <div className="page-shell animate-fade-in">
-            <PageHeader title="Social" />
+            <PageHeader title="Grupo" />
             <SocialTabs active="connections" requests={incoming.length} />
 
             <Tabs

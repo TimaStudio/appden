@@ -3,6 +3,7 @@
 // the demo never looks abandoned.
 // ============================================================
 import { dayKey, shiftDay } from '@features/group-life/day'
+import type { Chronicle, ChronicleEntry } from '@features/chronicles/types'
 import type { DailyDrop, GroupDay, ReactionKind } from '@features/group-life/types'
 import { DEMO_SECONDS, DEMO_TRACKS, demoCover } from '@lib/demo/media'
 import type { AppNotification, Debt, DebtPayment, Friendship, Group, GroupMember, Playlist, Post, Profile, Song } from '@/types'
@@ -108,6 +109,9 @@ const debt = (id: number, creditor: Profile, debtor: Profile, amount: number, co
     debtor,
 })
 
+/** Fuel and food of the trip: one bill, everybody's part inside. */
+const ofTrip = (item: Debt, expense: string, total: number): Debt => ({ ...item, expense: { id: `demo-expense-${expense}`, total, people: 6, paid_by: [item.creditor_id] }, chronicle_id: 'demo-chronicle-1' })
+
 export const debts: Debt[] = [
     debt(1, marta, leo, 34.5, 'Cena del japonés', 5),
     debt(2, nora, leo, 18, 'Entradas del concierto', 9, 6, 3),
@@ -118,6 +122,8 @@ export const debts: Debt[] = [
     debt(7, sofia, leo, 9.9, 'Regalo de Iván', 15),
     debt(8, ivan, sofia, 16, 'Alquiler del local', 20, 16, 0),
     debt(9, nora, marta, 27.3, 'Compra del finde', 18, 27.3, 4),
+    ...[nora, leo, ivan, sofia, dani].map((person, index) => ofTrip(debt(20 + index, marta, person, 15.5, 'Gasolina a Cabo de Gata', 21, index === 0 ? 15.5 : 0), 'gasolina', 93)),
+    ...[leo, marta, ivan, sofia, dani].map((person, index) => ofTrip(debt(30 + index, nora, person, 9.2, 'La compra del camping', 22, index > 1 ? 9.2 : 0), 'compra', 55.2)),
 ]
 
 export const payments: DebtPayment[] = [
@@ -206,6 +212,66 @@ export const notifications: AppNotification[] = [
     },
 ]
 
+// ------------------------------------------------------------ stories
+
+const tripDay = (offset: number) => shiftDay(dayKey(), -24 + offset)
+
+export const chronicles: Chronicle[] = [
+    {
+        id: 'demo-chronicle-1',
+        group_id: GROUP_ID,
+        title: 'Tres días sin cobertura',
+        kind: 'viaje',
+        place: 'Cabo de Gata',
+        starts_on: tripDay(0),
+        ends_on: tripDay(2),
+        cover_path: 'demo:photo/coche',
+        song_ids: [songs[3].id, songs[5].id, songs[0].id],
+        created_by: marta.id,
+        author_ids: [marta.id, ivan.id, nora.id],
+        entry_count: 4,
+        created_at: ago(21),
+        updated_at: ago(20),
+    },
+    {
+        id: 'demo-chronicle-2',
+        group_id: GROUP_ID,
+        title: 'La noche del apagón',
+        kind: 'cena',
+        place: 'Casa de Dani',
+        starts_on: shiftDay(dayKey(), -63),
+        ends_on: null,
+        cover_path: null,
+        song_ids: [songs[7].id],
+        created_by: dani.id,
+        author_ids: [dani.id],
+        entry_count: 1,
+        created_at: ago(62),
+        updated_at: ago(62),
+    },
+]
+
+const entry = (id: number, author: Profile, day: string, text: string, photos: ChronicleEntry['photos'], songId: string | null = null, chronicleId = 'demo-chronicle-1'): ChronicleEntry => ({
+    id: `demo-entry-${id}`,
+    chronicle_id: chronicleId,
+    group_id: GROUP_ID,
+    user_id: author.id,
+    day,
+    text,
+    photos,
+    song_id: songId,
+    created_at: `${day}T20:0${id}:00.000Z`,
+    updated_at: `${day}T20:0${id}:00.000Z`,
+})
+
+export const chronicleEntries: ChronicleEntry[] = [
+    entry(1, marta, tripDay(0), 'Salimos con dos horas de retraso porque Leo bajó sin saco. A la altura de Almería se fue el mapa y nadie dijo nada hasta que se acabó el asfalto.', [{ path: 'demo:photo/coche', w: 900, h: 1200 }], songs[3].id),
+    entry(2, ivan, tripDay(1), 'Dormimos al lado del coche. A las siete ya no quedaba sombra y el altavoz tenía arena dentro, pero sonaba.', [{ path: 'demo:photo/playa', w: 1200, h: 900 }]),
+    entry(3, nora, tripDay(1), 'El arroz lo hizo Sofía en una paella prestada por los del camping. Repetimos todos. Dani también, y luego preguntó de qué era.', [{ path: 'demo:photo/cena', w: 1200, h: 900 }], songs[5].id),
+    entry(4, marta, tripDay(2), 'Última mañana en la terraza de la prima de Iván. Se quedó allí la guitarra. Hay que volver a por ella, que era el plan desde el principio.', [{ path: 'demo:photo/terraza', w: 900, h: 1200 }]),
+    entry(5, dani, shiftDay(dayKey(), -63), 'Se fue la luz justo al meter la pizza en el horno. Cenamos aceitunas y lo que había en la nevera, antes de que se pusiera malo. A las dos volvió la luz y nadie quiso encenderla.', [], songs[7].id, 'demo-chronicle-2'),
+]
+
 // ------------------------------------------------------------ daily drops
 
 const NOTES = ['Para fregar los platos', 'Ponla en el coche', 'No me la quito de la cabeza', 'Esta es la del verano', 'A oscuras y a todo volumen', null]
@@ -243,6 +309,13 @@ export function buildDays(): GroupDay[] {
                 : back === 5
                   ? { [marta.id]: [{ id: 'demo-spin-2', at: `${day}T20:05:00.000Z`, mode: 'stake', players: [marta.id, sofia.id], loser: sofia.id, winner: marta.id, cents: 200, currency: 'EUR' }] }
                   : {}
-        return { group_id: GROUP_ID, day, drops, reactions, spins }
+        const games: GroupDay['games'] = {}
+        people.forEach((player, index) => {
+            if (index === 0 ? back > 0 && back < 6 : (index + back) % 3 !== 0) {
+                const marks = [0, 1, 2, 3, 4].map((round) => [100, 70, 100, 40, 0][(index * 2 + back + round) % 5])
+                games[player.id] = { score: marks.reduce((sum, mark) => sum + mark, 0), marks, at: `${day}T1${index}:30:00.000Z` }
+            }
+        })
+        return { group_id: GROUP_ID, day, drops, reactions, spins, games }
     })
 }

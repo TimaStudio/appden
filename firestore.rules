@@ -171,12 +171,22 @@ service cloud.firestore {
           && (drop.get('note', null) == null || drop.note.size() <= 60)
           && (drop.get('link', null) == null || (drop.link.size() <= 500 && drop.link.matches('https?://.*'))));
       }
+      // Five rounds of 100 points, written once: nobody can play the same day twice.
+      function validGame(game) {
+        return game == null || (game.score is int && game.score >= 0 && game.score <= 500
+          && game.marks is list && game.marks.size() == 5);
+      }
+      function gameOnlyOnce() {
+        let before = resource == null ? {} : resource.data.get('games', {});
+        return !(uid() in before) || before[uid()] == incoming().get('games', {}).get(uid(), null);
+      }
       function validDay() {
-        return incoming().keys().hasOnly(['group_id', 'day', 'updated_at', 'drops', 'reactions', 'spins'])
+        return incoming().keys().hasOnly(['group_id', 'day', 'updated_at', 'drops', 'reactions', 'spins', 'games'])
           && dayId == incoming().group_id + '_' + incoming().day
           && isMember(incoming().group_id)
           && isOpen(incoming().day)
-          && ownKeyOnly('drops') && ownKeyOnly('reactions') && ownKeyOnly('spins')
+          && ownKeyOnly('drops') && ownKeyOnly('reactions') && ownKeyOnly('spins') && ownKeyOnly('games')
+          && validGame(incoming().get('games', {}).get(uid(), null)) && gameOnlyOnce()
           && validDrop(incoming().get('drops', {}).get(uid(), null))
           // You see (and vote) the others' songs only after sharing yours.
           && (!(uid() in incoming().get('reactions', {})) || uid() in incoming().get('drops', {}))
@@ -186,6 +196,42 @@ service cloud.firestore {
       allow get: if isMember(dayId.split('_')[0]);
       allow list: if isMember(resource.data.group_id);
       allow create, update: if validDay();
+    }
+
+    // ---------------------------------------------------------------- stories
+    match /chronicles/{chronicleId} {
+      function validChronicle() {
+        return incoming().title is string && incoming().title.size() > 0 && incoming().title.size() <= 80
+          && incoming().kind in ['viaje', 'cena', 'fiesta', 'tema', 'otro']
+          && (incoming().place == null || incoming().place.size() <= 80)
+          && incoming().song_ids is list && incoming().song_ids.size() <= 30;
+      }
+      allow read: if resource == null || isMember(resource.data.group_id);
+      allow create: if isMember(incoming().group_id) && incoming().created_by == uid()
+                    && incoming().entry_count == 0 && incoming().author_ids == [] && validChronicle();
+      // The story belongs to whoever opened it; the soundtrack, the cover and the counters, to everybody.
+      allow update: if isMember(resource.data.group_id) && unchanged('group_id') && unchanged('created_by') && validChronicle()
+                    && (resource.data.created_by == uid()
+                      || onlyChanged(['song_ids', 'cover_path', 'entry_count', 'author_ids', 'updated_at']));
+      allow delete: if signedIn() && (resource.data.created_by == uid() || isManager(resource.data.group_id));
+    }
+
+    match /chronicle_entries/{entryId} {
+      function validEntry() {
+        return incoming().text is string && incoming().text.size() <= 4000
+          && incoming().photos is list && incoming().photos.size() <= 8
+          && (incoming().text.size() > 0 || incoming().photos.size() > 0);
+      }
+      allow read: if isMember(resource.data.group_id);
+      allow create: if isMember(incoming().group_id) && incoming().user_id == uid() && validEntry()
+                    && get(path('chronicles', incoming().chronicle_id)).data.group_id == incoming().group_id;
+      allow update: if isMember(resource.data.group_id) && resource.data.user_id == uid() && validEntry()
+                    && onlyChanged(['day', 'text', 'photos', 'song_id', 'updated_at']);
+      allow delete: if isMember(resource.data.group_id) && (
+                      resource.data.user_id == uid()
+                      // Goes away together with the story.
+                      || (!existsAfter(path('chronicles', resource.data.chronicle_id))
+                        && (get(path('chronicles', resource.data.chronicle_id)).data.created_by == uid() || isManager(resource.data.group_id))));
     }
 
     // ---------------------------------------------------------------- debts
@@ -218,18 +264,6 @@ service cloud.firestore {
     match /debt_installments/{installmentId} {
       allow read: if resource == null || (isMember(resource.data.group_id));
       allow delete: if isMember(resource.data.group_id);
-      allow update: if isMember(resource.data.group_id) && unchanged('group_id');
-      allow create: if isMember(incoming().group_id);
-    }
-
-    match /group_goals/{goalId} {
-      allow read, delete: if isMember(resource.data.group_id);
-      allow update: if isMember(resource.data.group_id) && unchanged('group_id');
-      allow create: if isMember(incoming().group_id) && incoming().created_by == uid();
-    }
-
-    match /user_badges/{badgeId} {
-      allow read, delete: if isMember(resource.data.group_id);
       allow update: if isMember(resource.data.group_id) && unchanged('group_id');
       allow create: if isMember(incoming().group_id);
     }
@@ -343,23 +377,5 @@ service cloud.firestore {
       allow delete: if signedIn() && resource.data.created_by == uid();
     }
 
-    // ---------------------------------------------------------------- app
-    match /reports/{reportId} {
-      allow read: if signedIn();
-      allow create: if signedIn() && incoming().user_id == uid()
-                    && (incoming().group_id == null || isMember(incoming().group_id));
-      allow update: if signedIn() && (resource.data.user_id == uid() || isAdmin()) && unchanged('user_id');
-      allow delete: if signedIn() && (resource.data.user_id == uid() || isAdmin());
-    }
-
-    match /report_notifications/{notificationId} {
-      allow read: if signedIn() && resource.data.admin_user_id == uid();
-      allow update: if signedIn() && resource.data.admin_user_id == uid() && onlyChanged(['read', 'read_at']);
-      allow create: if signedIn() && exists(path('reports', incoming().report_id));
-    }
-
-    match /changelog_entries/{entryId} {
-      allow read: if signedIn();
-    }
   }
 }

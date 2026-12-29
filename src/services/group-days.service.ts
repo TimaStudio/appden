@@ -15,7 +15,7 @@ import { db } from '@lib/firebase/client'
 import { getById, nowIso, queryDocs } from '@lib/firebase/db'
 import { DEMO, deviceStorage, storageNamespace } from '@lib/demo/flag'
 import { dayKey, msUntilMidnight, shiftDay } from '@features/group-life/day'
-import type { DailyDrop, DaySource, GroupDay, ReactionKind, RouletteSpin } from '@features/group-life/types'
+import type { DailyDrop, DaySource, GameResult, GroupDay, ReactionKind, RouletteSpin } from '@features/group-life/types'
 
 export const NOTE_MAX = 60
 export const TITLE_MAX = 120
@@ -43,7 +43,7 @@ const rejected = new Set<string>()
 const storageKey = (groupId: string) => `${storageNamespace}:days:${groupId}`
 
 function normalize(raw: Partial<GroupDay> | null | undefined, groupId: string, day: string): GroupDay {
-    return { group_id: groupId, day, drops: raw?.drops ?? {}, reactions: raw?.reactions ?? {}, spins: raw?.spins ?? {} }
+    return { group_id: groupId, day, drops: raw?.drops ?? {}, reactions: raw?.reactions ?? {}, spins: raw?.spins ?? {}, games: raw?.games ?? {} }
 }
 
 function readDevice(groupId: string): DeviceDays {
@@ -179,6 +179,15 @@ export const groupDaysService = {
             groupId,
             () => merge(groupId, day, { reactions: { [userId]: { [targetId]: reaction ?? deleteField() } } }),
             () => changeOnDevice(groupId, day, userId, (draft) => applyReaction(draft, userId, targetId, reaction))
+        )
+    },
+
+    /** Written once: the rules reject a second result for the same day. */
+    async saveGame(groupId: string, day: string, userId: string, result: GameResult): Promise<void> {
+        await write(
+            groupId,
+            () => merge(groupId, day, { games: { [userId]: result } }),
+            () => changeOnDevice(groupId, day, userId, (draft) => ({ ...draft, games: { ...draft.games, [userId]: result } }))
         )
     },
 

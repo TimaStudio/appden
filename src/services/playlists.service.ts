@@ -46,6 +46,7 @@ export const playlistsService = {
                     ...playlist,
                     creator: creators.get(playlist.created_by),
                     song_count: songs.length,
+                    song_ids: songs.map((entry) => entry.song_id),
                     preview_song_ids: songs.slice(0, PREVIEW_SIZE).map((entry) => entry.song_id),
                 }
             })

@@ -1,4 +1,4 @@
-﻿import React, { useRef, useState } from 'react'
+import React, { useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -6,7 +6,6 @@ import {
     Camera,
     ChevronRight,
     FileText,
-    Flag,
     FolderOpen,
     HardDrive,
     Heart,
@@ -188,7 +187,6 @@ const ProfilePage: React.FC = () => {
         {
             title: 'The Appden',
             items: [
-                { icon: Flag, label: 'Reportar un problema o idea', to: ROUTES.REPORTS },
                 { icon: Sparkles, label: 'Novedades', to: ROUTES.CHANGELOG },
                 { icon: ShieldCheck, label: 'Solicitudes de cuenta', to: ROUTES.ADMIN_REQUESTS, hidden: !isAdmin },
             ],
@@ -223,7 +221,7 @@ const ProfilePage: React.FC = () => {
                 onAvatarClick={() => fileInputRef.current?.click()}
                 avatarOverlay={
                     <>
-                        <span className="absolute bottom-1 right-1 grid h-9 w-9 place-items-center rounded-full border-2 border-background bg-brand-500 text-white shadow-glow-brand">
+                        <span className="absolute bottom-1 right-1 grid h-9 w-9 place-items-center rounded-full border-2 border-background bg-white text-black">
                             <Camera className="h-4 w-4" />
                         </span>
                         {isUploadingAvatar ? (
@@ -248,17 +246,12 @@ const ProfilePage: React.FC = () => {
             />
             <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarChange} />
 
-            <section>
-                <h2 className="mb-2 px-1 text-xs font-bold uppercase tracking-[0.16em] text-gray-500">Tema</h2>
-                <ThemeStudio />
-            </section>
-
             {sections.map((section) => {
                 const items = section.items.filter((item) => !item.hidden)
                 if (items.length === 0) return null
                 return (
                     <section key={section.title}>
-                        <h2 className="mb-2 px-1 text-xs font-bold uppercase tracking-[0.16em] text-gray-500">{section.title}</h2>
+                        <h2 className="section-title mb-3">{section.title}</h2>
                         <div className="list-group">
                             {items.map((item) => (
                                 <MenuRow key={item.label} item={item} />
@@ -268,7 +261,12 @@ const ProfilePage: React.FC = () => {
                 )
             })}
 
-            <p className="pb-2 text-center text-xs text-gray-600">{user?.email}</p>
+            <section>
+                <h2 className="section-title mb-3">Aspecto</h2>
+                <ThemeStudio />
+            </section>
+
+            <p className="pb-2 text-center text-sm text-gray-500">{user?.email}</p>
 
             <Modal
                 open={editing}

@@ -228,7 +228,7 @@ export const RouletteWheel = forwardRef<RouletteWheelHandle, RouletteWheelProps>
                 onPointerMove={onPointerMove}
                 onPointerUp={onPointerEnd}
                 onPointerCancel={onPointerEnd}
-                className={cn('h-full w-full rounded-full shadow-[0_24px_70px_rgb(0_0_0/0.4)]', disabled ? 'cursor-default' : 'cursor-grab touch-none active:cursor-grabbing')}
+                className={cn('h-full w-full rounded-full', disabled ? 'cursor-default' : 'cursor-grab touch-none active:cursor-grabbing')}
             />
             <span
                 ref={pointerRef}

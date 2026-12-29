@@ -79,7 +79,6 @@ const ArtistProfilePage: React.FC = () => {
             <PageHeader back title={<span className="sr-only">{profile.display_name}</span>} className="-mb-3" />
 
             <ProfileHero
-                kicker={isArtist ? 'Artista' : undefined}
                 name={profile.display_name}
                 username={profile.username}
                 avatarUrl={profile.avatar_url}
@@ -150,7 +149,7 @@ const ArtistProfilePage: React.FC = () => {
                         ))}
                         {uploadedOnly.length > 0 ? (
                             <>
-                                <p className="px-1.5 pb-1 pt-4 text-xs font-bold uppercase tracking-[0.14em] text-gray-500">Subidas por {profile.display_name.split(' ')[0]}</p>
+                                <p className="px-1.5 pb-1 pt-4 text-[15px] font-semibold text-gray-400">Subidas por {profile.display_name.split(' ')[0]}</p>
                                 {uploadedOnly.map((song, index) => (
                                     <SongCard key={song.id} song={song} onPlay={() => setQueue(allSongs, credited.length + index)} onEdit={() => setEditingSong(song)} />
                                 ))}

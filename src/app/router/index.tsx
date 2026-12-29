@@ -21,9 +21,6 @@ const PlaylistDetailPage = React.lazy(() => import('@pages/playlists/PlaylistDet
 const FavoritesPage = React.lazy(() => import('@pages/FavoritesPage'))
 const ConnectionsPage = React.lazy(() => import('@pages/connections/ConnectionsPage'))
 const ChangelogPage = React.lazy(() => import('@pages/changelog/ChangelogPage'))
-const ReportPage = React.lazy(() => import('@pages/report/ReportPage'))
-const ReportsPage = React.lazy(() => import('@pages/reports/ReportsPage'))
-const ReportDetailPage = React.lazy(() => import('@pages/reports/ReportDetailPage'))
 const DebtsPage = React.lazy(() => import('@pages/debts/DebtsPage'))
 const DebtDetailPage = React.lazy(() => import('@pages/debts/DebtDetailPage'))
 const RoulettePage = React.lazy(() => import('@pages/debts/RoulettePage'))
@@ -35,6 +32,9 @@ const GroupDetailPage = React.lazy(() => import('@pages/groups/GroupDetailPage')
 const AccountRequestsPage = React.lazy(() => import('@pages/admin/AccountRequestsPage'))
 const MemberProfilePage = React.lazy(() => import('@pages/groups/MemberProfilePage'))
 const NotificationsPage = React.lazy(() => import('@pages/NotificationsPage'))
+const ChroniclesPage = React.lazy(() => import('@pages/chronicles/ChroniclesPage'))
+const ChronicleDetailPage = React.lazy(() => import('@pages/chronicles/ChronicleDetailPage'))
+const GamePage = React.lazy(() => import('@pages/GamePage'))
 const SocialPage = React.lazy(() => import('@pages/SocialPage'))
 
 
@@ -75,10 +75,10 @@ export const AppRouter: React.FC = () => (
                     <Route path="/favorites" element={<FavoritesPage />} />
                     <Route path="/connections" element={<ConnectionsPage />} />
                     <Route path="/social" element={<SocialPage />} />
+                    <Route path="/cronicas" element={<ChroniclesPage />} />
+                    <Route path="/cronicas/:chronicleId" element={<ChronicleDetailPage />} />
+                    <Route path="/juego" element={<GamePage />} />
                     <Route path="/changelog" element={<ChangelogPage />} />
-                    <Route path="/report" element={<ReportPage />} />
-                    <Route path="/reports" element={<ReportsPage />} />
-                    <Route path="/reports/:reportId" element={<ReportDetailPage />} />
                     <Route path="/debts" element={<DebtsPage />} />
                     <Route path="/debts/ruleta" element={<RoulettePage />} />
                     <Route path="/debts/:debtId" element={<DebtDetailPage />} />

@@ -10,12 +10,10 @@ type GroupSwitcherProps = {
     className?: string
     /** `pill` for the header, `card` for the desktop sidebar, `icon` for the collapsed rail. */
     variant?: 'pill' | 'card' | 'icon'
-    /** Header compact state (scrolled): hides the "Grupo" caption. */
-    compact?: boolean
 }
 
 /** Shows the active group; opens a sheet to switch or manage groups. */
-export const GroupSwitcher: React.FC<GroupSwitcherProps> = ({ className, variant = 'pill', compact = false }) => {
+export const GroupSwitcher: React.FC<GroupSwitcherProps> = ({ className, variant = 'pill' }) => {
     const navigate = useNavigate()
     const { activeGroup, myGroups, setActiveGroup } = useActiveGroup()
     const [open, setOpen] = useState(false)
@@ -35,15 +33,12 @@ export const GroupSwitcher: React.FC<GroupSwitcherProps> = ({ className, variant
                     type="button"
                     onClick={() => setOpen(true)}
                     className={cn(
-                        'group flex w-full min-w-0 items-center gap-3 rounded-2xl border border-white/[0.07] bg-white/[0.035] p-2 pr-2.5 text-left transition-[background-color,border-color,transform] duration-150 hover:border-white/[0.12] hover:bg-white/[0.06] active:scale-[0.98]',
+                        'group flex w-full min-w-0 items-center gap-3 rounded-xl bg-white/[0.06] p-2.5 pr-2.5 text-left transition-[background-color,border-color,transform] duration-150 hover:bg-white/[0.1] active:scale-[0.98]',
                         className
                     )}
                     aria-haspopup="dialog"
                     aria-label={ariaLabel}
                 >
-                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-brand-400 to-brand-600 text-[13px] font-bold text-white shadow-[0_8px_22px_rgb(var(--brand-500)/0.35)]">
-                        {initials}
-                    </span>
                     <span className="min-w-0 flex-1">
                         <span className="block text-[11px] font-medium leading-tight text-gray-500">Grupo activo</span>
                         <span className="block truncate text-[14px] font-semibold leading-snug text-white">{activeGroup?.name ?? 'Sin grupo'}</span>
@@ -55,7 +50,7 @@ export const GroupSwitcher: React.FC<GroupSwitcherProps> = ({ className, variant
                     type="button"
                     onClick={() => setOpen(true)}
                     className={cn(
-                        'grid h-11 w-11 place-items-center rounded-xl bg-gradient-to-br from-brand-400 to-brand-600 text-[13px] font-bold text-white shadow-[0_8px_22px_rgb(var(--brand-500)/0.32)] transition-transform duration-150 hover:scale-105 active:scale-95',
+                        'grid h-11 w-11 place-items-center rounded-xl bg-white text-[13px] font-bold text-black transition-transform duration-150 hover:scale-105 active:scale-95',
                         className
                     )}
                     aria-haspopup="dialog"
@@ -68,31 +63,15 @@ export const GroupSwitcher: React.FC<GroupSwitcherProps> = ({ className, variant
                     type="button"
                     onClick={() => setOpen(true)}
                     className={cn(
-                        'flex min-h-[2.75rem] min-w-0 max-w-[15rem] items-center gap-2.5 rounded-full py-1 pl-1 pr-3 text-left transition-colors active:bg-white/[0.06] hover:bg-white/[0.04]',
+                        'flex min-h-[2.75rem] min-w-0 max-w-[15rem] items-center gap-2.5 rounded-lg py-1 pl-1 pr-2 text-left transition-colors active:bg-white/[0.06] hover:bg-white/[0.04]',
                         className
                     )}
                     aria-haspopup="dialog"
                     aria-label={ariaLabel}
                 >
-                    <span
-                        className={cn(
-                            'grid shrink-0 place-items-center rounded-xl bg-gradient-to-br from-brand-400 to-brand-600 text-xs font-bold text-white shadow-[0_6px_18px_rgb(var(--brand-500)/0.32)] transition-[width,height] duration-200',
-                            compact ? 'h-8 w-8' : 'h-9 w-9'
-                        )}
-                    >
-                        {initials}
-                    </span>
                     <span className="min-w-0">
-                        <span
-                            className={cn(
-                                'block overflow-hidden text-[11px] font-medium leading-tight text-gray-500 transition-[max-height,opacity] duration-200',
-                                compact ? 'max-h-0 opacity-0' : 'max-h-4 opacity-100'
-                            )}
-                        >
-                            Grupo
-                        </span>
                         <span className="flex items-center gap-1">
-                            <span className="truncate text-[15px] font-semibold leading-tight text-white">
+                            <span className="truncate font-headline text-[17px] font-extrabold leading-tight text-white">
                                 {activeGroup?.name ?? 'Sin grupo'}
                             </span>
                             <ChevronDown className="h-4 w-4 shrink-0 text-gray-400" />

@@ -1,247 +1,227 @@
 import React, { useMemo, useState } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { AlertCircle, ArrowLeft, Edit2, ListMusic, Music, Play, Plus, Trash2 } from 'lucide-react'
-import { playlistsService } from '@services/playlists.service'
-import { songsService } from '@services/songs.service'
-import { useAuth } from '@hooks/useAuth'
-import { useActiveGroup } from '@hooks/useActiveGroup'
+import { useNavigate, useParams } from 'react-router-dom'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { ArrowDown, ArrowUp, ListMusic, MoreHorizontal, Pencil, Play, Plus, Shuffle, Trash2 } from 'lucide-react'
 import { usePlayerStore } from '@app/store/player.store'
-import { useToast } from '@components/ui/Toast'
-import { ConfirmDialog } from '@components/ui/ConfirmDialog'
 import { SongCard } from '@components/music/SongCard'
+import { PlaylistCover } from '@components/playlists/PlaylistCover'
 import { PlaylistForm } from '@components/playlists/PlaylistForm'
+import { ActionSheet } from '@components/ui/ActionSheet'
+import { ConfirmDialog } from '@components/ui/ConfirmDialog'
 import { EmptyState } from '@components/ui/EmptyState'
+import { ErrorNotice } from '@components/ui/ErrorNotice'
+import { ListSkeleton, Skeleton } from '@components/ui/LoadingSkeleton'
 import { PageHeader } from '@components/ui/PageHeader'
-import { Pager, PageSizePicker, usePagedList } from '@components/ui/Pagination'
+import { ShowMore, usePagedList } from '@components/ui/Pagination'
+import { useToast } from '@components/ui/Toast'
+import { SongPicker } from '@features/chronicles/components/SongPicker'
+import { formatTotalDuration, pluralize } from '@features/music/utils/library'
+import { useAdvancedPlayerStore } from '@features/player/player.store'
+import { useActiveGroup } from '@hooks/useActiveGroup'
+import { useAuth } from '@hooks/useAuth'
+import { ROUTES } from '@lib/constants'
+import { errorText } from '@lib/utils'
+import { playlistsService } from '@services/playlists.service'
 
 const PlaylistDetailPage: React.FC = () => {
     const { playlistId } = useParams<{ playlistId: string }>()
     const navigate = useNavigate()
     const { userId } = useAuth()
     const { groupId } = useActiveGroup()
-    const { success, error: toastError } = useToast()
+    const toast = useToast()
     const queryClient = useQueryClient()
     const setQueue = usePlayerStore((state) => state.setQueue)
+    const isShuffle = useAdvancedPlayerStore((state) => state.isShuffle)
+    const toggleShuffle = useAdvancedPlayerStore((state) => state.toggleShuffle)
+    const [dialog, setDialog] = useState<'menu' | 'edit' | 'delete' | 'songs' | null>(null)
 
-    const [showEditForm, setShowEditForm] = useState(false)
-    const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
-    const [showAddSongs, setShowAddSongs] = useState(false)
-
-    const {
-        data: playlist,
-        isLoading,
-        error,
-        refetch,
-    } = useQuery({
+    const { data: playlist, isLoading, error, refetch } = useQuery({
         queryKey: ['playlist', playlistId, userId],
         queryFn: () => playlistsService.getPlaylist(playlistId!, userId!),
         enabled: !!playlistId && !!userId,
     })
 
-    const {
-        data: allSongs,
-        error: allSongsError,
-    } = useQuery({
-        queryKey: ['songs', groupId, userId],
-        queryFn: () => songsService.getSongs(groupId!, userId!),
-        enabled: !!groupId && !!userId && showAddSongs,
-    })
-
-    const songs = useMemo(
-        () =>
-            (playlist?.songs ?? [])
-                .map((entry) => entry.song)
-                .filter((song): song is NonNullable<typeof song> => !!song),
-        [playlist]
-    )
-
-    const availableSongs = useMemo(
-        () => (allSongs ?? []).filter((song) => !songs.some((playlistSong) => playlistSong.id === song.id)),
-        [allSongs, songs]
-    )
-
+    /** Entries whose song still exists. */
+    const entries = useMemo(() => (playlist?.songs ?? []).filter((entry) => !!entry.song), [playlist])
+    const songs = useMemo(() => entries.flatMap((entry) => entry.song ?? []), [entries])
     const list = usePagedList(songs, playlistId)
-    const pickable = usePagedList(availableSongs, playlistId)
 
-    const { mutate: deletePlaylist, isPending: isDeleting } = useMutation({
+    const refresh = () => {
+        void queryClient.invalidateQueries({ queryKey: ['playlist', playlistId] })
+        void queryClient.invalidateQueries({ queryKey: ['playlists', groupId] })
+        void queryClient.invalidateQueries({ queryKey: ['playlist-ids-with-song'] })
+    }
+
+    const remove = useMutation({
         mutationFn: () => playlistsService.deletePlaylist(playlistId!),
         onSuccess: () => {
             void queryClient.invalidateQueries({ queryKey: ['playlists', groupId] })
-            success('Playlist eliminada')
-            navigate(-1)
+            toast.success('Playlist borrada')
+            navigate(ROUTES.PLAYLISTS, { replace: true })
         },
-        onError: () => toastError('Error', 'No se pudo eliminar la playlist.'),
+        onError: (err) => toast.error('No se pudo borrar la playlist', errorText(err)),
     })
 
-    const { mutate: addSong } = useMutation({
-        mutationFn: (songId: string) => playlistsService.addSong(playlistId!, songId, userId!),
-        onSuccess: () => {
-            void queryClient.invalidateQueries({ queryKey: ['playlist', playlistId] })
-            void queryClient.invalidateQueries({ queryKey: ['playlists', groupId] })
-            success('Cancion anadida')
+    const saveSongs = useMutation({
+        mutationFn: async (ids: string[]) => {
+            const before = songs.map((song) => song.id)
+            // One by one: each song takes the position after the previous one.
+            for (const id of ids.filter((item) => !before.includes(item))) await playlistsService.addSong(playlistId!, id, userId!)
+            for (const id of before.filter((item) => !ids.includes(item))) await playlistsService.removeSong(playlistId!, id)
         },
-        onError: (err) => {
-            toastError('Error', err instanceof Error ? err.message : 'No se pudo anadir la cancion.')
-        },
+        onSuccess: () => toast.success('Playlist actualizada'),
+        onError: (err) => toast.error('No se pudieron guardar todas las canciones', errorText(err)),
+        onSettled: refresh,
     })
 
-    const { mutate: removeSong } = useMutation({
+    const removeSong = useMutation({
         mutationFn: (songId: string) => playlistsService.removeSong(playlistId!, songId),
-        onSuccess: () => {
-            void queryClient.invalidateQueries({ queryKey: ['playlist', playlistId] })
-            void queryClient.invalidateQueries({ queryKey: ['playlists', groupId] })
-            success('Cancion eliminada')
+        onSuccess: () => toast.success('Canción quitada de la playlist'),
+        onError: (err) => toast.error('No se pudo quitar la canción', errorText(err)),
+        onSettled: refresh,
+    })
+
+    const move = useMutation({
+        mutationFn: ({ from, to }: { from: number; to: number }) => {
+            const next = [...entries]
+            next.splice(to, 0, ...next.splice(from, 1))
+            return playlistsService.reorderSongs(next.map((entry, position) => ({ id: entry.id, position })))
         },
-        onError: () => toastError('Error', 'No se pudo eliminar la cancion.'),
+        onError: (err) => toast.error('No se pudo cambiar el orden', errorText(err)),
+        onSettled: refresh,
     })
 
     if (isLoading) {
         return (
-            <div className="p-4 flex items-center justify-center h-64">
-                <div className="w-8 h-8 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
+            <div className="page-shell" role="status" aria-label="Cargando la playlist">
+                <Skeleton className="h-40 w-40 rounded-lg" />
+                <Skeleton className="h-9 w-2/3" />
+                <ListSkeleton count={5} />
             </div>
         )
     }
-
-    if (error) {
+    if (error || !playlist) {
         return (
-            <div className="page-shell max-w-3xl">
-                <section className="card border border-red-400/20 bg-red-400/8 p-4">
-                    <div className="flex items-start gap-3">
-                        <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-300" />
-                        <div className="min-w-0 flex-1">
-                            <p className="text-sm font-semibold text-red-200">No pudimos cargar la playlist</p>
-                            <p className="mt-1 text-sm text-red-100/80">
-                                {error instanceof Error ? error.message : 'La playlist fallo al hidratarse.'}
-                            </p>
-                        </div>
-                        <button onClick={() => void refetch()} className="btn-secondary !min-h-[2.5rem]">
-                            Reintentar
-                        </button>
-                    </div>
-                </section>
+            <div className="page-shell">
+                <PageHeader back={ROUTES.PLAYLISTS} title="Playlist" />
+                <ErrorNotice title="No pudimos abrir esta playlist" error={error} onRetry={() => void refetch()} />
             </div>
         )
-    }
-
-    if (!playlist) {
-        return <div className="page-shell text-gray-400">Playlist no encontrada.</div>
     }
 
     const isOwner = playlist.created_by === userId
+    const play = (shuffled: boolean) => {
+        if (shuffled !== isShuffle) toggleShuffle()
+        setQueue(songs, shuffled ? Math.floor(Math.random() * songs.length) : 0)
+    }
+    const totalSeconds = songs.reduce((sum, song) => sum + (song.duration_seconds ?? 0), 0)
 
     return (
-        <div className="page-shell max-w-3xl space-y-5 animate-fade-in">
-            <button onClick={() => navigate(-1)} className="btn-ghost gap-2 -ml-1">
-                <ArrowLeft className="w-4 h-4" /> Volver
-            </button>
-
-            <PageHeader
-                kicker="Playlist"
-                title={playlist.name}
-                description={playlist.description?.trim() || 'Coleccion lista para reproducir con canciones reales del grupo.'}
-                meta={
-                    <>
-                        <span className="hero-meta-pill">
-                            <ListMusic className="h-3.5 w-3.5 text-brand-400" />
-                            {songs.length} {songs.length === 1 ? 'cancion' : 'canciones'}
-                        </span>
-                        <span className="hero-meta-pill">
-                            {playlist.creator?.display_name ?? 'Grupo'}
-                        </span>
-                    </>
-                }
-            />
-
-            <div className="flex gap-2 flex-wrap">
-                {songs.length > 0 ? (
-                    <button onClick={() => setQueue(songs, 0)} className="btn-primary gap-2">
-                        <Play className="w-4 h-4" />
-                        Reproducir todo
-                    </button>
-                ) : null}
-                {isOwner ? (
-                    <>
-                        <button onClick={() => setShowAddSongs((value) => !value)} className="btn-secondary gap-2">
-                            <Plus className="w-4 h-4" />
-                            Anadir canciones
-                        </button>
-                        <button onClick={() => setShowEditForm(true)} className="btn-ghost p-2.5">
-                            <Edit2 className="w-4 h-4" />
-                        </button>
-                        <button onClick={() => setShowDeleteConfirm(true)} className="btn-ghost p-2.5 text-red-400">
-                            <Trash2 className="w-4 h-4" />
-                        </button>
-                    </>
-                ) : null}
-            </div>
-
-            {showAddSongs ? (
-                <div className="card p-4 space-y-3">
-                    <h3 className="text-sm font-semibold text-white">Anadir canciones del grupo</h3>
-                    {allSongsError ? (
-                        <p className="text-sm text-red-300">
-                            {allSongsError instanceof Error ? allSongsError.message : 'No pudimos cargar las canciones disponibles.'}
-                        </p>
-                    ) : availableSongs.length === 0 ? (
-                        <p className="text-xs text-gray-400">Todas las canciones del grupo ya estan en la playlist.</p>
-                    ) : (
-                        pickable.visible.map((song) => (
-                            <div key={song.id} className="flex items-center gap-3 rounded-xl border border-surface-500 bg-surface-700/50 p-3">
-                                <div className="flex-1 min-w-0">
-                                    <p className="text-sm text-white truncate">{song.title}</p>
-                                    <p className="text-xs text-gray-400 truncate">{song.artist_name}</p>
-                                </div>
-                                <button
-                                    onClick={() => addSong(song.id)}
-                                    className="btn-ghost p-1.5 rounded-lg"
-                                    aria-label="Anadir"
-                                >
-                                    <Plus className="w-4 h-4" />
-                                </button>
-                            </div>
-                        ))
-                    )}
-                    <Pager list={pickable} />
+        <div className="page-shell animate-fade-in">
+            <div>
+                <PageHeader
+                    back={ROUTES.PLAYLISTS}
+                    title={playlist.name}
+                    description={playlist.description?.trim() || undefined}
+                    actions={
+                        isOwner ? (
+                            <button type="button" onClick={() => setDialog('menu')} className="icon-btn text-white" aria-label="Opciones de la playlist">
+                                <MoreHorizontal className="h-6 w-6" />
+                            </button>
+                        ) : undefined
+                    }
+                />
+                <div className="mt-4 flex items-end gap-4">
+                    <PlaylistCover covers={songs} seed={playlist.id} className="h-36 w-36 rounded-lg sm:h-48 sm:w-48" />
+                    <p className="min-w-0 pb-1 text-[15px] leading-relaxed text-gray-400">
+                        {pluralize(songs.length, 'canción', 'canciones')}
+                        {totalSeconds > 0 ? `, ${formatTotalDuration(totalSeconds)}` : ''}
+                        <br />
+                        De {isOwner ? 'ti' : playlist.creator?.display_name ?? 'alguien del grupo'}
+                    </p>
                 </div>
-            ) : null}
+                <div className="mt-5 flex flex-wrap gap-2">
+                    {songs.length > 0 ? (
+                        <>
+                            <button type="button" onClick={() => play(false)} className="btn-primary flex-1 sm:flex-none">
+                                <Play className="h-4 w-4 fill-current" />
+                                Reproducir
+                            </button>
+                            <button type="button" onClick={() => play(true)} className="btn-secondary flex-1 sm:flex-none">
+                                <Shuffle className="h-4 w-4" />
+                                Aleatorio
+                            </button>
+                        </>
+                    ) : null}
+                    {isOwner && songs.length > 0 ? (
+                        <button type="button" onClick={() => setDialog('songs')} disabled={saveSongs.isPending} className="btn-ghost">
+                            <Plus className="h-4 w-4" />
+                            {saveSongs.isPending ? 'Guardando…' : 'Añadir canciones'}
+                        </button>
+                    ) : null}
+                </div>
+            </div>
 
             {songs.length === 0 ? (
                 <EmptyState
-                    icon={<Music className="w-7 h-7" />}
-                    title="Playlist vacia"
-                    description="Anade canciones del grupo para empezar a reproducir."
+                    icon={<ListMusic className="h-6 w-6" />}
+                    title="Esta playlist está vacía"
+                    description={isOwner ? 'Elige canciones del grupo para empezar.' : 'Todavía no tiene canciones.'}
+                    action={
+                        isOwner ? (
+                            <button type="button" onClick={() => setDialog('songs')} disabled={saveSongs.isPending} className="btn-primary">
+                                <Plus className="h-4 w-4" />
+                                {saveSongs.isPending ? 'Guardando…' : 'Añadir canciones'}
+                            </button>
+                        ) : undefined
+                    }
                 />
             ) : (
-                <div className="space-y-2">
-                    <PageSizePicker list={list} />
-                    {list.visible.map((song, index) => (
-                        <SongCard
-                            key={song.id}
-                            song={song}
-                            onPlay={() => setQueue(songs, list.offset + index)}
-                            extraActions={
-                                isOwner
-                                    ? [{ label: 'Quitar de la playlist', icon: Trash2, tone: 'danger', onSelect: () => removeSong(song.id) }]
-                                    : undefined
-                            }
-                        />
-                    ))}
-                    <Pager list={list} />
-                </div>
+                <section className="space-y-3">
+                    <div className="-mx-1.5 space-y-0.5">
+                        {list.visible.map((song, index) => {
+                            const position = index
+                            return (
+                                <SongCard
+                                    key={song.id}
+                                    song={song}
+                                    onPlay={() => setQueue(songs, position)}
+                                    extraActions={
+                                        isOwner
+                                            ? [
+                                                  { label: 'Subir un puesto', icon: ArrowUp, hidden: position === 0, onSelect: () => move.mutate({ from: position, to: position - 1 }) },
+                                                  { label: 'Bajar un puesto', icon: ArrowDown, hidden: position === songs.length - 1, onSelect: () => move.mutate({ from: position, to: position + 1 }) },
+                                                  { label: 'Quitar de la playlist', icon: Trash2, tone: 'danger' as const, onSelect: () => removeSong.mutate(song.id) },
+                                              ]
+                                            : undefined
+                                    }
+                                />
+                            )
+                        })}
+                    </div>
+                    <ShowMore list={list} />
+                </section>
             )}
 
-            {showEditForm ? <PlaylistForm existing={playlist} onClose={() => setShowEditForm(false)} /> : null}
-
+            {dialog === 'songs' ? <SongPicker title="Canciones de la playlist" selected={songs.map((song) => song.id)} onClose={() => setDialog(null)} onSave={(ids) => saveSongs.mutate(ids)} /> : null}
+            {dialog === 'edit' ? <PlaylistForm existing={playlist} onClose={() => setDialog(null)} /> : null}
+            <ActionSheet
+                open={dialog === 'menu'}
+                onClose={() => setDialog(null)}
+                title={playlist.name}
+                items={[
+                    { label: 'Editar nombre y descripción', icon: Pencil, onSelect: () => setDialog('edit') },
+                    { label: 'Borrar la playlist', icon: Trash2, tone: 'danger', onSelect: () => setDialog('delete') },
+                ]}
+            />
             <ConfirmDialog
-                isOpen={showDeleteConfirm}
-                title="Eliminar playlist"
-                description={`Seguro que quieres eliminar \"${playlist.name}\"? Las canciones no se borraran.`}
-                confirmLabel="Eliminar playlist"
-                isLoading={isDeleting}
-                onConfirm={() => deletePlaylist()}
-                onCancel={() => setShowDeleteConfirm(false)}
+                isOpen={dialog === 'delete'}
+                title="¿Borrar la playlist?"
+                description={`Se borrará «${playlist.name}». Las canciones siguen en el grupo.`}
+                confirmLabel="Borrar playlist"
+                isLoading={remove.isPending}
+                onConfirm={() => remove.mutate()}
+                onCancel={() => setDialog(null)}
             />
         </div>
     )

@@ -1,131 +1,81 @@
-import React from 'react'
-import { useForm } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
-import { Save } from 'lucide-react'
+import React, { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { songsService } from '@services/songs.service'
-import { groupsService } from '@services/groups.service'
-import { songSchema, type SongFormData } from '@lib/validators'
-import { useAuth } from '@hooks/useAuth'
-import { useActiveGroup } from '@hooks/useActiveGroup'
-import { useToast } from '@components/ui/Toast'
-import { SongArtistCreditsInput } from '@components/music/SongArtistCreditsInput'
-import { getSongArtistCreditDrafts } from '@features/music/utils/artistCredits'
-import type { Song } from '@/types'
+import { ArtistPicker } from '@components/music/ArtistPicker'
 import { Modal } from '@components/ui/Modal'
+import { useToast } from '@components/ui/Toast'
+import { getSongArtistCreditDrafts } from '@features/music/utils/artistCredits'
+import { useActiveGroup } from '@hooks/useActiveGroup'
+import { useAuth } from '@hooks/useAuth'
+import { groupsService } from '@services/groups.service'
+import { songsService } from '@services/songs.service'
+import type { Song } from '@/types'
 
-interface EditSongFormProps {
-    song: Song
-    onClose: () => void
-}
-
-export const EditSongForm: React.FC<EditSongFormProps> = ({ song, onClose }) => {
+export const EditSongForm: React.FC<{ song: Song; onClose: () => void }> = ({ song, onClose }) => {
     const { userId } = useAuth()
     const { groupId } = useActiveGroup()
     const { success, error: toastError } = useToast()
     const queryClient = useQueryClient()
     const targetGroupId = groupId ?? song.group_id
+    const [title, setTitle] = useState(song.title)
+    const [album, setAlbum] = useState(song.album_name ?? '')
+    const [artists, setArtists] = useState(() => getSongArtistCreditDrafts(song).filter((credit) => credit.artist_name?.trim() || credit.profile_id))
 
-    const { data: groupMembers = [] } = useQuery({
+    const { data: members = [] } = useQuery({
         queryKey: ['group-members', targetGroupId],
         queryFn: () => groupsService.getGroupMembers(targetGroupId),
         enabled: !!targetGroupId,
     })
 
-    const {
-        control,
-        register,
-        handleSubmit,
-        watch,
-        setValue,
-        formState: { errors },
-    } = useForm<SongFormData, undefined, SongFormData>({
-        resolver: zodResolver(songSchema),
-        defaultValues: {
-            title: song.title,
-            artist_credits: getSongArtistCreditDrafts(song),
-            album_name: song.album_name ?? '',
-        },
-    })
-
-    const { mutate: updateSong, isPending } = useMutation({
-        mutationFn: async (data: SongFormData) => {
-            if (!userId) {
-                throw new Error('Necesitas sesion para editar la cancion.')
-            }
-
-            return songsService.updateSong(song.id, userId, {
-                ...data,
-                title: data.title,
-                album_name: data.album_name?.trim() ?? '',
-            })
-        },
+    const save = useMutation({
+        mutationFn: () => songsService.updateSong(song.id, userId!, { title: title.trim(), artist_credits: artists, album_name: album.trim() }),
         onSuccess: () => {
             void queryClient.invalidateQueries({ queryKey: ['songs', targetGroupId] })
             void queryClient.invalidateQueries({ queryKey: ['song', song.id] })
-            success('Exito', 'Cancion actualizada correctamente')
+            success('Canción guardada')
             onClose()
         },
-        onError: (err) => {
-            toastError('Error', err instanceof Error ? err.message : 'No se pudo actualizar la cancion')
-        },
+        onError: (error) => toastError('No se pudo guardar', error instanceof Error ? error.message : undefined),
     })
+    const canSave = !!userId && !!title.trim() && artists.length > 0 && !save.isPending
 
     return (
-        <Modal open onClose={onClose} title={"Editar cancion"} size="sm">
-
-                <form onSubmit={handleSubmit((data: SongFormData) => updateSong(data))} className="space-y-4">
-                    <div>
-                        <label className="label" htmlFor="title">Titulo *</label>
-                        <input
-                            id="title"
-                            type="text"
-                            placeholder="Nombre de la cancion"
-                            className={`input ${errors.title ? 'border-red-500' : ''}`}
-                            {...register('title')}
-                        />
-                        {errors.title && <p className="text-xs text-red-400 mt-1">{errors.title.message}</p>}
-                    </div>
-
-                    <SongArtistCreditsInput
-                        control={control}
-                        register={register}
-                        watch={watch}
-                        setValue={setValue}
-                        errors={errors}
-                        members={groupMembers}
-                        disabled={isPending}
-                    />
-
-                    <div>
-                        <label className="label" htmlFor="album_name">Album (opcional)</label>
-                        <input
-                            id="album_name"
-                            type="text"
-                            placeholder="Nombre del album"
-                            className="input"
-                            {...register('album_name')}
-                        />
-                    </div>
-
-                    <button
-                        type="submit"
-                        disabled={isPending}
-                        className="btn-primary w-full py-3 font-semibold"
-                    >
-                        {isPending ? (
-                            <span className="flex items-center gap-2 justify-center">
-                                <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                                Guardando...
-                            </span>
-                        ) : (
-                            <span className="flex items-center gap-2 justify-center">
-                                <Save className="w-4 h-4" />
-                                Guardar cambios
-                            </span>
-                        )}
-                    </button>
-                </form>
+        <Modal
+            open
+            onClose={onClose}
+            title="Editar canción"
+            size="sm"
+            footer={
+                <button type="submit" form="edit-song" disabled={!canSave} className="btn-primary w-full !min-h-[3rem]">
+                    {save.isPending ? 'Guardando…' : 'Guardar'}
+                </button>
+            }
+        >
+            <form
+                id="edit-song"
+                className="space-y-6"
+                onSubmit={(event) => {
+                    event.preventDefault()
+                    if (canSave) save.mutate()
+                }}
+            >
+                <div>
+                    <label className="label" htmlFor="edit-title">
+                        Título
+                    </label>
+                    <input id="edit-title" className="input" value={title} maxLength={100} onChange={(event) => setTitle(event.target.value)} />
+                    {!title.trim() ? <p className="mt-1.5 text-sm text-red-300">Ponle un título.</p> : null}
+                </div>
+                <div>
+                    <ArtistPicker members={members} value={artists} onChange={setArtists} disabled={save.isPending} />
+                    {artists.length === 0 ? <p className="mt-2 text-sm text-red-300">Elige al menos un artista.</p> : null}
+                </div>
+                <div>
+                    <label className="label" htmlFor="edit-album">
+                        Álbum (opcional)
+                    </label>
+                    <input id="edit-album" className="input" value={album} maxLength={100} onChange={(event) => setAlbum(event.target.value)} />
+                </div>
+            </form>
         </Modal>
     )
 }

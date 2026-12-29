@@ -1,4 +1,4 @@
-﻿import { defineConfig } from 'vite'
+import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import path from 'path'
@@ -8,14 +8,16 @@ export default defineConfig({
     plugins: [
         react(),
         VitePWA({
+            // The emulator build (local tests) needs no service worker.
+            disable: !!process.env.VITE_EMULATOR_HOST,
             registerType: 'autoUpdate',
             includeAssets: ['icons/icon.svg', 'apple-touch-icon.png', 'masked-icon.svg'],
             manifest: {
                 name: 'The Appden',
                 short_name: 'Appden',
-                description: 'Tu espacio privado con amigos: musica, deudas y mas.',
-                theme_color: '#0b0e1a',
-                background_color: '#0b0e1a',
+                description: 'La música que hace el grupo, sus planes y sus cuentas.',
+                theme_color: '#d9dad6',
+                background_color: '#d9dad6',
                 display: 'standalone',
                 orientation: 'portrait',
                 scope: '/',

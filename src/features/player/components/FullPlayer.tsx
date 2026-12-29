@@ -5,22 +5,18 @@ import { ChevronDown, FileText, ListMusic, PartyPopper } from 'lucide-react'
 import { Cover } from '@components/music/Cover'
 import { FavoriteHeart } from '@components/ui/FavoriteHeart'
 import { Modal } from '@components/ui/Modal'
-import { TitleBadge } from '@features/group-life/components/TitleBadge'
+import { StretchTitle } from '@components/ui/StretchTitle'
 import { SleepTimerButton } from '@features/player/components/SleepTimer'
 import { nextRepeatMode, PlayerControls } from '@features/player/components/PlayerControls'
 import { ProgressBar } from '@features/player/components/ProgressBar'
 import { QueuePanel } from '@features/player/components/QueuePanel'
 import { useAdvancedPlayerStore } from '@features/player/player.store'
-import { useDominantColor } from '@features/player/hooks/useDominantColor'
-import { AudioVisualizer } from '@features/visuals/AudioVisualizer'
-import { useCoverPalette } from '@features/visuals/coverPalette'
+import { useCoverField } from '@features/visuals/coverField'
 import { usePartyStore } from '@features/visuals/party.store'
 import { useActiveGroup } from '@hooks/useActiveGroup'
 import { useFavoriteToggle } from '@hooks/useFavoriteToggle'
 import { useMediaQuery } from '@hooks/useMediaQuery'
 import { ROUTES } from '@lib/constants'
-import { coverAt } from '@lib/images'
-import { cn } from '@lib/utils'
 import { getSongAlbumRouteId, getSongMemberCredits } from '@features/music/utils/library'
 
 export const FullPlayer: React.FC = () => {
@@ -50,10 +46,12 @@ export const FullPlayer: React.FC = () => {
     const toggleQueuePanel = useAdvancedPlayerStore((state) => state.toggleQueuePanel)
 
     const dragControls = useDragControls()
-    const tint = useDominantColor(currentSong?.cover_url)
-    const palette = useCoverPalette(currentSong?.cover_url, currentSong?.id)
+    const field = useCoverField(currentSong?.cover_url, currentSong?.id)
     const partyOpen = usePartyStore((state) => state.open)
     const showParty = usePartyStore((state) => state.show)
+    const isWide = useMediaQuery('(min-width: 768px)')
+    const isShort = useMediaQuery('(max-height: 700px)')
+    const titleMax = isWide ? 112 : isShort ? 40 : 68
     const finePointer = useMediaQuery('(hover: hover) and (pointer: fine)')
     const favorite = useFavoriteToggle(currentSong?.id, currentSong?.is_favorite)
     const [swipeDirection, setSwipeDirection] = useState(0)
@@ -117,131 +115,105 @@ export const FullPlayer: React.FC = () => {
                     dragConstraints={{ top: 0, bottom: 0 }}
                     dragElastic={{ top: 0, bottom: 0.7 }}
                     onDragEnd={handleSheetDragEnd}
+                    data-field
+                    style={field}
                     className="fixed inset-0 z-[90] overflow-hidden bg-background text-white"
                 >
-                    {/* Backdrop: blurred artwork + colour wash from the cover. */}
-                    <div className="pointer-events-none absolute inset-0">
-                        {currentSong.cover_url ? (
-                            <img src={coverAt(currentSong.cover_url, 160)} alt="" className="absolute inset-0 h-full w-full scale-150 object-cover opacity-40 blur-3xl" />
-                        ) : null}
-                        <div
-                            className="absolute inset-0 transition-[background] duration-700"
-                            style={{
-                                background: `linear-gradient(180deg, ${tint ? `color-mix(in srgb, ${tint} 55%, transparent)` : 'rgb(var(--brand-600) / 0.38)'} 0%, rgb(var(--surface-bg) / 0.82) 55%, rgb(var(--surface-bg)) 100%)`,
-                            }}
-                        />
-                    </div>
-
-                    <div className="relative mx-auto flex h-full w-full max-w-5xl flex-col px-6 pb-[calc(env(safe-area-inset-bottom)+1rem)] pt-[env(safe-area-inset-top)]">
-                        <div onPointerDown={(event) => dragControls.start(event)} className="grid h-14 shrink-0 touch-none grid-cols-[5.5rem_minmax(0,1fr)_5.5rem] items-center gap-1">
-                            <button onClick={close} className="icon-btn -ml-2 text-white" aria-label="Minimizar reproductor">
+                    <div className="relative mx-auto flex h-full w-full max-w-6xl flex-col px-5 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-[env(safe-area-inset-top)] md:px-10">
+                        <div onPointerDown={(event) => dragControls.start(event)} className="flex h-14 shrink-0 touch-none items-center gap-1">
+                            <button onClick={close} className="icon-btn -ml-3 text-white" aria-label="Minimizar reproductor">
                                 <ChevronDown className="h-7 w-7" />
                             </button>
-                            <div className="min-w-0 text-center">
-                                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/55">Reproduciendo</p>
-                                <p className="truncate text-sm font-semibold text-white">{activeGroup?.name ?? 'The Appden'}</p>
-                            </div>
-                            <div className="-mr-2 flex justify-end">
-                                <button onClick={showParty} className="icon-btn text-white" aria-label="Modo fiesta" title="Modo fiesta">
-                                    <PartyPopper className="h-[22px] w-[22px]" />
-                                </button>
-                                <button onClick={() => toggleQueuePanel(true)} className="icon-btn text-white" aria-label="Ver cola">
-                                    <ListMusic className="h-6 w-6" />
-                                </button>
-                            </div>
+                            <p className="min-w-0 flex-1 truncate text-[15px] font-semibold text-white">{activeGroup?.name ?? 'The Appden'}</p>
+                            <button onClick={showParty} className="icon-btn text-white" aria-label="Modo fiesta" title="Modo fiesta">
+                                <PartyPopper className="h-[22px] w-[22px]" />
+                            </button>
+                            <button onClick={() => toggleQueuePanel(true)} className="icon-btn -mr-3 text-white" aria-label="Ver cola">
+                                <ListMusic className="h-6 w-6" />
+                            </button>
                         </div>
 
-                        <div className="flex min-h-0 flex-1 flex-col justify-center gap-6 md:grid md:grid-cols-2 md:items-center md:gap-12">
-                            <div className="flex min-h-0 items-center justify-center py-2">
+                        <div className="flex min-h-0 flex-1 flex-col gap-5 md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] md:items-end md:gap-12 md:pb-10">
+                            <div className="flex min-h-0 flex-1 items-center justify-center md:h-full md:items-end">
                                 <AnimatePresence mode="popLayout" initial={false} custom={swipeDirection}>
                                     <motion.div
                                         key={currentSong.id}
                                         custom={swipeDirection}
-                                        initial={{ opacity: 0, x: swipeDirection * 60, scale: 0.94 }}
-                                        animate={{ opacity: 1, x: 0, scale: isPlaying ? 1 : 0.9 }}
-                                        exit={{ opacity: 0, x: swipeDirection * -60, scale: 0.94 }}
-                                        transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+                                        initial={{ opacity: 0, x: swipeDirection * 60 }}
+                                        animate={{ opacity: 1, x: 0 }}
+                                        exit={{ opacity: 0, x: swipeDirection * -60 }}
+                                        transition={{ type: 'spring', stiffness: 340, damping: 34 }}
                                         drag="x"
                                         dragSnapToOrigin
                                         dragElastic={0.4}
                                         dragConstraints={{ left: 0, right: 0 }}
                                         onDragEnd={handleCoverDragEnd}
-                                        className="aspect-square w-full max-w-[min(100%,46dvh)] touch-pan-y md:max-w-[440px]"
+                                        className="aspect-square h-full max-h-[min(100%,calc(100vw-2.5rem))] max-w-full touch-pan-y md:h-auto md:max-h-none md:w-full"
                                     >
                                         <Cover
                                             src={currentSong.cover_url}
-                                            alt={currentSong.title}
+                                            alt={`Portada de ${currentSong.title}`}
                                             seed={currentSong.id}
-                                            sizes="(min-width: 768px) 440px, 90vw"
-                                            className="player-cover h-full w-full rounded-[1.75rem] shadow-[0_30px_80px_rgba(0,0,0,0.55)]"
-                                            iconClassName="h-16 w-16"
+                                            sizes="(min-width: 768px) 520px, 92vw"
+                                            className="player-cover h-full w-full rounded-lg"
                                         />
                                     </motion.div>
                                 </AnimatePresence>
                             </div>
 
                             <div className="shrink-0">
-                                <div onPointerDown={(event) => dragControls.start(event)} className="flex touch-none items-end gap-3">
-                                    <div key={currentSong.id} className="lcd lcd-full min-w-0 flex-1">
-                                        <h2 className="truncate font-headline text-2xl font-extrabold tracking-tight text-white md:text-4xl">
-                                            {currentSong.title}
-                                        </h2>
-                                        <div className="mt-1 flex items-center gap-2">
-                                            <p className="min-w-0 truncate text-base text-white/65">
-                                                {primaryArtist?.profileId ? (
+                                <div onPointerDown={(event) => dragControls.start(event)} className="touch-none">
+                                    <StretchTitle text={currentSong.title} live={isPlaying && !partyOpen} max={titleMax} className="text-white" />
+                                    <div className="mt-1 flex items-center gap-3">
+                                        <p className="min-w-0 flex-1 truncate text-[17px] font-medium text-gray-400">
+                                            {primaryArtist?.profileId ? (
+                                                <button
+                                                    type="button"
+                                                    onPointerDown={(event) => event.stopPropagation()}
+                                                    onClick={() => goTo(ROUTES.ARTIST(primaryArtist.profileId!))}
+                                                    className="text-white underline-offset-4 hover:underline"
+                                                >
+                                                    {currentSong.artist_name}
+                                                </button>
+                                            ) : (
+                                                <span className="text-white">{currentSong.artist_name}</span>
+                                            )}
+                                            {currentSong.album_name ? (
+                                                albumRouteId ? (
                                                     <button
                                                         type="button"
                                                         onPointerDown={(event) => event.stopPropagation()}
-                                                        onClick={() => goTo(ROUTES.ARTIST(primaryArtist.profileId!))}
-                                                        className="underline-offset-4 transition-colors hover:text-white hover:underline"
+                                                        onClick={() => goTo(ROUTES.ALBUM(albumRouteId))}
+                                                        className="ml-2 underline-offset-4 hover:underline"
                                                     >
-                                                        {currentSong.artist_name}
+                                                        {currentSong.album_name}
                                                     </button>
                                                 ) : (
-                                                    currentSong.artist_name
-                                                )}
-                                                {currentSong.album_name ? <span className="text-white/40"> · </span> : null}
-                                                {currentSong.album_name ? (
-                                                    albumRouteId ? (
-                                                        <button
-                                                            type="button"
-                                                            onPointerDown={(event) => event.stopPropagation()}
-                                                            onClick={() => goTo(ROUTES.ALBUM(albumRouteId))}
-                                                            className="text-white/40 transition-colors hover:text-white"
-                                                        >
-                                                            {currentSong.album_name}
-                                                        </button>
-                                                    ) : (
-                                                        <span className="text-white/40">{currentSong.album_name}</span>
-                                                    )
-                                                ) : null}
-                                            </p>
-                                            <TitleBadge userId={primaryArtist?.profileId} />
-                                        </div>
+                                                    <span className="ml-2">{currentSong.album_name}</span>
+                                                )
+                                            ) : null}
+                                        </p>
+                                        <button
+                                            onClick={favorite.toggle}
+                                            onPointerDown={(event) => event.stopPropagation()}
+                                            className="icon-btn -mr-2 text-white"
+                                            aria-label={favorite.isFavorite ? 'Quitar de favoritas' : 'Añadir a favoritas'}
+                                            aria-pressed={favorite.isFavorite}
+                                        >
+                                            <FavoriteHeart active={favorite.isFavorite} itemKey={currentSong.id} className="h-6 w-6" />
+                                        </button>
                                     </div>
-                                    <button
-                                        onClick={favorite.toggle}
-                                        onPointerDown={(event) => event.stopPropagation()}
-                                        className={cn('icon-btn -mr-2', favorite.isFavorite ? 'text-pink-400' : 'text-white/70')}
-                                        aria-label={favorite.isFavorite ? 'Quitar de favoritos' : 'Añadir a favoritos'}
-                                        aria-pressed={favorite.isFavorite}
-                                    >
-                                        <FavoriteHeart active={favorite.isFavorite} itemKey={currentSong.id} className="h-6 w-6" />
-                                    </button>
                                 </div>
 
-                                {/* Low screens keep the room for the controls. */}
-                                <AudioVisualizer colors={palette} active={!partyOpen} className="mt-4 hidden h-10 [@media(min-height:701px)]:block" />
-
                                 <ProgressBar
-                                    className="mt-4 [@media(min-height:701px)]:mt-2"
+                                    className="mt-2"
                                     currentTime={metrics.currentTime}
                                     duration={metrics.duration || currentSong.duration_seconds || 0}
                                     bufferedRatio={metrics.buffered}
                                     onSeek={seekTo}
                                 />
 
-                                <div className="mt-3">
+                                <div className="mt-2">
                                     <PlayerControls
                                         isPlaying={isPlaying}
                                         repeatMode={repeatMode}
@@ -257,13 +229,13 @@ export const FullPlayer: React.FC = () => {
                                     />
                                 </div>
 
-                                <div className="mt-5 flex items-center justify-between">
-                                    <button onClick={openDetails} className="btn-ghost -ml-3 text-white/75">
+                                <div className="mt-3 flex items-center justify-between text-white">
+                                    <button onClick={openDetails} className="btn-ghost -ml-3 !text-white">
                                         <FileText className="h-4 w-4" />
                                         Letra y comentarios
                                     </button>
                                     <SleepTimerButton />
-                                    <button onClick={() => toggleQueuePanel(true)} className="btn-ghost -mr-3 text-white/75">
+                                    <button onClick={() => toggleQueuePanel(true)} className="btn-ghost -mr-3 !text-white">
                                         {queue.length > queueIndex + 1 ? `${queue.length - queueIndex - 1} en cola` : 'Cola'}
                                     </button>
                                 </div>

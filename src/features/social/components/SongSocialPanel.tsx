@@ -1,4 +1,4 @@
-﻿import React, { useMemo, useState } from 'react'
+import React, { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Clock3, Heart, MessageCircle, Send } from 'lucide-react'
 import { useToast } from '@components/ui/Toast'
@@ -324,7 +324,7 @@ export const SongSocialPanel: React.FC<SongSocialPanelProps> = ({ song, userId, 
                     <Skeleton className="h-20 rounded-2xl" />
                 </div>
             ) : rootComments.length === 0 ? (
-                <div className="flex flex-col items-center gap-2 rounded-[1.25rem] border border-dashed border-white/10 px-6 py-9 text-center">
+                <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-white/10 px-6 py-9 text-center">
                     <span className="grid h-11 w-11 place-items-center rounded-2xl bg-brand-500/12 text-brand-300">
                         <MessageCircle className="h-5 w-5" />
                     </span>

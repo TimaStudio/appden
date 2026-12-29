@@ -1,6 +1,6 @@
 # The Appden — Estado del proyecto
 
-Actualizado: 2026-11-25
+Actualizado: 2026-12-29
 
 ## Estado
 
@@ -54,12 +54,20 @@ Firebase Authentication (correo y Google) + Cloud Firestore + Cloudflare R2 (Wor
 - Fondo de malla con los colores de la portada, visualizador, ticket del mes en PNG y modo fiesta (`src/features/visuals`).
 - Demo sin cuenta en `/demo`, con datos inventados y Firebase cerrado (`src/lib/demo`).
 
-## Pendiente (siguiente sesión)
+## 2026-12-29 · v3 «Cara A / Cara B»
 
-- Rediseño visual pendiente (funcionan con el estilo antiguo): `LyricsPanel`,
-  comentarios de canción, detalle de playlist, paneles de estadísticas de deudas,
-  formulario de reportes y la página pública `/shared`.
-- Selector de álbum existente en el formulario de subida (la API ya está en
-  `src/features/music/services/albums.service.ts`).
-- Pasada de tildes en textos antiguos ("cancion", "musica"…).
-- Borrar el proyecto antiguo de Supabase cuando ya no se necesite el backup.
+- Diseño nuevo (`DESIGN.md`), navegación de cinco secciones y un «+» para crear cualquier cosa.
+- **Crónicas** (`src/features/chronicles`): colecciones `chronicles` y `chronicle_entries`; fotos en el bucket `covers`,
+  bajo `{groupId}/cronicas/`. Se ven como película (`Film.tsx`) y pueden llevar canciones y gastos.
+- **¿Cuál es?** (`src/features/game`): cinco rondas al día, iguales para todo el grupo. Resultado en `group_days.games`, una sola vez por persona.
+- **Cuentas**: las partes de un mismo gasto se agrupan (`debts.expense`), saldo por persona, saldar de una vez y CSV.
+- Subida de hasta 20 canciones a la vez y descarga del archivo original.
+- **Retirado** (el código está en el historial y los datos siguen en Firestore): insignias, objetivos, reportes, salud financiera,
+  resumen mensual, novedades automáticas, y los recordatorios programados y pagos a plazos, que nunca llegaron a enviarse solos.
+- Orden de publicación: `npm run firebase:rules`, `npm run storage:deploy` y después `main`.
+
+## Pendiente
+
+- Probar los avisos en un iPhone real.
+- Decidir si la demo pública incluye fragmentos de canciones reales, y cuáles.
+- Borrar el proyecto antiguo de Supabase cuando ya no haga falta la copia.

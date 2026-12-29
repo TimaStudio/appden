@@ -134,7 +134,7 @@ export const AddToPlaylistSheet: React.FC<AddToPlaylistSheetProps> = ({ song, op
                                     <span className="min-w-0 flex-1">
                                         <span className="block truncate text-[15px] font-semibold text-white">{playlist.name}</span>
                                         <span className="block truncate text-[13px] text-gray-400">
-                                            {added ? 'Ya está en esta playlist' : pluralize(playlist.song_count ?? 0, 'canción', 'canciones')}
+                                            {added ? 'Ya está en esta playlist' : pluralize(groupSongs && playlist.song_ids ? playlist.song_ids.filter((id) => groupSongs.some((item) => item.id === id)).length : playlist.song_count ?? 0, 'canción', 'canciones')}
                                         </span>
                                     </span>
                                     {added ? <Check className="mr-2 h-5 w-5 shrink-0 text-brand-300" aria-hidden="true" /> : null}

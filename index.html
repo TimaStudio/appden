@@ -4,24 +4,26 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0b0e1a" />
-    <meta name="description" content="The Appden - Tu espacio privado con amigos" />
+    <meta name="theme-color" content="#d9dad6" />
+    <meta name="description" content="The Appden: la música que hace el grupo, sus planes y sus cuentas." />
     <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="The Appden" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="preload" href="/fonts/Urbanist-Variable.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/Archivo-Variable.woff2" as="font" type="font/woff2" crossorigin />
     <title>The Appden</title>
     <script>
       // Paint the saved theme's background (and iOS status bar style) before the app loads.
       try {
         var boot = JSON.parse(localStorage.getItem('appden:theme-boot') || 'null')
-        if (boot && /^#[0-9a-f]{6}$/i.test(boot.bg)) {
+        if (!localStorage.getItem('appden:theme-3')) boot = null
+        if (!boot) boot = matchMedia('(prefers-color-scheme: dark)').matches ? { bg: '#0f100f', mode: 'dark' } : { bg: '#d9dad6', mode: 'light' }
+        if (/^#[0-9a-f]{6}$/i.test(boot.bg)) {
           document.documentElement.style.backgroundColor = boot.bg
           document.querySelector('meta[name="theme-color"]').setAttribute('content', boot.bg)
-          if (boot.mode === 'light') {
-            document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').setAttribute('content', 'default')
-          }
+          document
+            .querySelector('meta[name="apple-mobile-web-app-status-bar-style"]')
+            .setAttribute('content', boot.mode === 'light' ? 'default' : 'black-translucent')
         }
       } catch (e) {}
     </script>

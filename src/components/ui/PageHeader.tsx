@@ -4,7 +4,6 @@ import { ChevronLeft } from 'lucide-react'
 import { cn } from '@lib/utils'
 
 type PageHeaderProps = {
-    kicker?: string
     title: React.ReactNode
     description?: React.ReactNode
     meta?: React.ReactNode
@@ -15,7 +14,6 @@ type PageHeaderProps = {
 }
 
 export const PageHeader: React.FC<PageHeaderProps> = ({
-    kicker,
     title,
     description,
     meta,
@@ -37,14 +35,13 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
     return (
         <section className={cn('page-hero', className)}>
             {back ? (
-                <button type="button" onClick={handleBack} className="-ml-2 mb-2 inline-flex min-h-[2.5rem] items-center gap-0.5 rounded-full pl-1 pr-3 text-sm font-medium text-gray-300 active:bg-white/5">
+                <button type="button" onClick={handleBack} className="-ml-2 mb-2 inline-flex min-h-[2.5rem] items-center gap-0.5 rounded-lg pl-1 pr-3 text-sm font-medium text-gray-300 active:bg-white/5">
                     <ChevronLeft className="h-5 w-5" />
                     Volver
                 </button>
             ) : null}
             <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
-                    {kicker ? <p className="page-kicker mb-1.5">{kicker}</p> : null}
                     <h1 className="page-title break-words">{title}</h1>
                     {description ? (
                         <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-gray-400 md:text-base">{description}</p>
@@ -65,7 +62,7 @@ export const SectionHeader: React.FC<{
     description?: React.ReactNode
     className?: string
 }> = ({ title, action, description, className }) => (
-    <div className={cn('mb-3 flex items-end justify-between gap-3', className)}>
+    <div className={cn('mb-3 flex items-baseline justify-between gap-3', className)}>
         <div className="min-w-0">
             <h2 className="section-title">{title}</h2>
             {description ? <p className="mt-0.5 text-sm text-gray-400">{description}</p> : null}

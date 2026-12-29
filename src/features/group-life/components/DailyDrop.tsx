@@ -90,7 +90,7 @@ const DailyDropCard: React.FC = () => {
                     <TimeLeft />
                 </div>
                 {streak > 1 ? (
-                    <span className="badge-amber tabular shrink-0" title="Días seguidos soltando tema">
+                    <span className="badge tabular shrink-0 bg-white/[0.08] text-white" title="Días seguidos soltando tema">
                         <Flame className="h-3.5 w-3.5" aria-hidden="true" />
                         {streak} días
                     </span>
@@ -355,12 +355,12 @@ const DropForm: React.FC<DropFormProps> = ({ songs, initial, waiting, saving, on
 const LockedList: React.FC<{ names: Array<{ id: string; name: string; avatar: string | null | undefined }> }> = ({ names }) => (
     <ul className="mt-5 space-y-2">
         {names.map(({ id, name, avatar }, index) => (
-            <li key={id} className="flex items-center gap-3 rounded-2xl bg-white/[0.04] p-2.5">
+            <li key={id} className="flex items-center gap-3 rounded-xl bg-white/[0.05] p-2.5">
                 <Avatar src={avatar} name={name} size="md" />
                 <span className="sr-only">{name} ya ha soltado su tema. Se verá cuando sueltes el tuyo.</span>
                 <span aria-hidden="true" className="min-w-0 flex-1">
                     <span className="block truncate text-xs text-gray-400">{name}</span>
-                    <span className="mt-1.5 block h-3.5 rounded-full bg-gradient-to-r from-brand-300 to-accent-soft opacity-50 blur-[5px]" style={{ width: `${58 + ((index * 17) % 34)}%` }} />
+                    <span className="mt-1.5 block h-3.5 rounded bg-white/25" style={{ width: `${58 + ((index * 17) % 34)}%` }} />
                 </span>
                 <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/[0.06] text-gray-300">
                     <Lock className="h-4 w-4" />
@@ -427,9 +427,9 @@ const DropList: React.FC<DropListProps> = ({ ranked, songs, userId, animate, myV
                             initial={reveal ? { opacity: 0.35, filter: 'blur(14px)', scale: 0.96 } : false}
                             animate={{ opacity: 1, filter: 'blur(0px)', scale: 1 }}
                             transition={{ duration: 0.55, delay: reveal ? 0.18 + index * 0.11 : 0, ease: [0.2, 0.8, 0.2, 1], layout: { duration: 0.3, delay: 0 } }}
-                            className={cn('rounded-2xl border p-3', item === leader ? 'border-amber-300/40 bg-amber-300/[0.07]' : 'border-white/[0.06] bg-white/[0.04]')}
+                            className={cn('rounded-2xl border p-3', item === leader ? 'border-white bg-white/[0.06]' : 'border-white/[0.06] bg-white/[0.04]')}
                         >
-                            {item === leader ? <p className="mb-2 text-xs font-semibold text-amber-300">👑 Temazo del día, de momento</p> : null}
+                            {item === leader ? <p className="mb-2 text-sm font-semibold text-white">Temazo del día, de momento</p> : null}
                             <div className="flex items-center gap-3">
                                 {song ? (
                                     <button type="button" onClick={() => play(song.id)} className="relative shrink-0 rounded-xl transition-transform active:scale-95" aria-label={`${isCurrent && isPlaying ? 'Pausar' : 'Reproducir'} ${drop.title}`}>

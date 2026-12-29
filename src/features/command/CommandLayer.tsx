@@ -3,9 +3,11 @@ import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
+    BookOpen,
     CircleDashed,
     CornerDownLeft,
     FlaskConical,
+    Gamepad2,
     Info,
     Keyboard,
     MessageCircle,
@@ -195,10 +197,16 @@ const CommandPalette: React.FC<{ onClose: () => void }> = ({ onClose }) => {
         if (hasGroup) {
             actions.push(
                 make('Acciones', 'act:upload', 'Subir canción', Upload, () => navigate(`${ROUTES.MUSIC}?subir=1`), 'nueva musica añadir'),
-                make('Acciones', 'act:debt', 'Añadir gasto', Wallet, () => navigate(`${ROUTES.DEBTS}?nueva=1`), 'deuda cuenta pagar dinero nuevo')
+                make('Acciones', 'act:debt', 'Añadir gasto', Wallet, () => navigate(`${ROUTES.DEBTS}?gasto=1`), 'deuda cuenta pagar dinero nuevo')
             )
         }
-        actions.push(make('Acciones', 'act:post', 'Publicar en el feed', MessageCircle, () => navigate(`${ROUTES.SOCIAL}?publicar=1`), 'post escribir social'))
+        if (hasGroup) {
+            actions.push(
+                make('Acciones', 'act:chronicle', 'Empezar una crónica', BookOpen, () => navigate(`${ROUTES.CHRONICLES}?nueva=1`), 'viaje cena fiesta blog historia fotos'),
+                make('Acciones', 'act:game', 'Jugar a ¿Cuál es?', Gamepad2, () => navigate(ROUTES.GAME), 'juego minijuego adivinar cancion')
+            )
+        }
+        actions.push(make('Acciones', 'act:post', 'Escribir en el tablón', MessageCircle, () => navigate(`${ROUTES.SOCIAL}?publicar=1`), 'post escribir social'))
         if (activeGroup) {
             actions.push(
                 make('Acciones', 'act:invite', `Invitar a ${activeGroup.name}`, UserPlus, () => navigate(`${ROUTES.GROUP(activeGroup.id)}?invitar=1`), 'amigo miembro enlace')
@@ -330,7 +338,7 @@ const CommandPalette: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                 exit={{ opacity: 0, scale: 0.985 }}
                 transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
                 style={{ transformOrigin: '50% 0%' }}
-                className="relative flex max-h-[calc(100dvh-env(safe-area-inset-top)-1rem)] w-full max-w-[40rem] flex-col overflow-hidden rounded-[1.5rem] border border-white/[0.09] bg-surface-600 shadow-[0_30px_90px_rgba(0,0,0,0.6)] sm:max-h-[min(34rem,72dvh)]"
+                className="relative flex max-h-[calc(100dvh-env(safe-area-inset-top)-1rem)] w-full max-w-[40rem] flex-col overflow-hidden rounded-2xl border border-white/[0.09] bg-surface-600 shadow-[0_30px_90px_rgba(0,0,0,0.6)] sm:max-h-[min(34rem,72dvh)]"
             >
                 <div className="flex shrink-0 items-center gap-2 border-b border-white/[0.07] pl-4 pr-2">
                     <Search className="h-5 w-5 shrink-0 text-gray-400" aria-hidden="true" />

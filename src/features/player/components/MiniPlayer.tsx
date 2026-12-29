@@ -23,10 +23,8 @@ import { SleepTimerButton } from '@features/player/components/SleepTimer'
 import { nextRepeatMode, repeatLabel } from '@features/player/components/PlayerControls'
 import { ProgressBar } from '@features/player/components/ProgressBar'
 import { QueuePanel } from '@features/player/components/QueuePanel'
-import { TitleBadge } from '@features/group-life/components/TitleBadge'
-import { getSongMemberCredits } from '@features/music/utils/library'
 import { useAdvancedPlayerStore } from '@features/player/player.store'
-import { useDominantColor } from '@features/player/hooks/useDominantColor'
+import { useCoverField } from '@features/visuals/coverField'
 import { usePartyStore } from '@features/visuals/party.store'
 import { useFavoriteToggle } from '@hooks/useFavoriteToggle'
 import { useMediaQuery } from '@hooks/useMediaQuery'
@@ -54,7 +52,7 @@ const PhoneMiniPlayer: React.FC = () => {
     const next = useAdvancedPlayerStore((state) => state.next)
     const previous = useAdvancedPlayerStore((state) => state.previous)
     const toggleFullPlayer = useAdvancedPlayerStore((state) => state.toggleFullPlayer)
-    const tint = useDominantColor(currentSong?.cover_url)
+    const field = useCoverField(currentSong?.cover_url, currentSong?.id)
 
     if (!currentSong) return null
 
@@ -72,14 +70,7 @@ const PhoneMiniPlayer: React.FC = () => {
             transition={{ duration: 0.22, ease: 'easeOut' }}
             className="fixed inset-x-0 bottom-[calc(var(--dock-h)+0.375rem)] z-[70] pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))]"
         >
-            <div
-                className="mini-player relative mx-auto h-16 w-full max-w-xl overflow-hidden rounded-2xl border border-white/10 shadow-[0_16px_50px_rgba(0,0,0,0.55)] backdrop-blur-2xl"
-                style={{
-                    background: tint
-                        ? `linear-gradient(90deg, color-mix(in srgb, ${tint} 38%, rgb(var(--surface-800))) 0%, rgb(var(--surface-700) / 0.96) 100%)`
-                        : 'rgb(var(--surface-600) / 0.96)',
-                }}
-            >
+            <div data-field style={field} className="mini-player relative mx-auto h-16 w-full max-w-xl overflow-hidden rounded-xl bg-surface-600">
                 <div className="flex h-full items-center gap-1 pr-1.5">
                     <motion.button
                         type="button"
@@ -92,12 +83,11 @@ const PhoneMiniPlayer: React.FC = () => {
                         className="flex h-full min-w-0 flex-1 touch-pan-y items-center gap-3 pl-2 text-left"
                         aria-label={`Abrir reproductor: ${currentSong.title}`}
                     >
-                        <Cover src={currentSong.cover_url} alt="" seed={currentSong.id} className="h-12 w-12 rounded-xl" iconClassName="h-4 w-4" />
+                        <Cover src={currentSong.cover_url} alt="" seed={currentSong.id} className="h-12 w-12 rounded-lg" />
                         <span key={currentSong.id} className="lcd min-w-0 flex-1">
-                            <span className="block truncate text-sm font-semibold text-white">{currentSong.title}</span>
+                            <span className="block truncate font-headline text-[15px] font-extrabold text-white">{currentSong.title}</span>
                             <span className="flex items-center gap-1.5">
-                                <span className="truncate text-xs text-white/60">{currentSong.artist_name}</span>
-                                <TitleBadge compact userId={getSongMemberCredits(currentSong)[0]?.profileId} className="!p-0.5" />
+                                <span className="truncate text-xs text-gray-400">{currentSong.artist_name}</span>
                             </span>
                         </span>
                     </motion.button>
@@ -115,10 +105,10 @@ const PhoneMiniPlayer: React.FC = () => {
                     </button>
                 </div>
 
-                <div className="absolute inset-x-3 bottom-0 h-[2px] overflow-hidden rounded-full bg-white/10">
+                <div className="absolute inset-x-0 bottom-0 h-[3px] overflow-hidden bg-white/20">
                     {/* Scaled, not resized: the bar never triggers layout while a song plays. */}
                     <div
-                        className="h-full w-full origin-left bg-gradient-to-r from-brand-400 to-brand-300 transition-transform duration-300 ease-linear"
+                        className="h-full w-full origin-left bg-white transition-transform duration-300 ease-linear"
                         style={{ transform: `scaleX(${progress / 100})` }}
                     />
                 </div>
@@ -152,7 +142,6 @@ const PlayerBar: React.FC = () => {
     const toggleShuffle = useAdvancedPlayerStore((state) => state.toggleShuffle)
     const toggleFullPlayer = useAdvancedPlayerStore((state) => state.toggleFullPlayer)
     const toggleQueuePanel = useAdvancedPlayerStore((state) => state.toggleQueuePanel)
-    const tint = useDominantColor(currentSong?.cover_url)
     const favorite = useFavoriteToggle(currentSong?.id, currentSong?.is_favorite)
     const showParty = usePartyStore((state) => state.show)
 
@@ -188,23 +177,16 @@ const PlayerBar: React.FC = () => {
                 role="region"
                 aria-label="Reproductor"
             >
-                {tint ? (
-                    <div
-                        className="pointer-events-none absolute inset-y-0 left-0 w-[45%] opacity-70 transition-[background] duration-700"
-                        style={{ background: `radial-gradient(120% 140% at 0% 50%, color-mix(in srgb, ${tint} 30%, transparent), transparent 70%)` }}
-                    />
-                ) : null}
-
                 <div className="relative grid h-[var(--mini-h)] grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)_minmax(0,1fr)] items-center gap-3 px-3 lg:gap-6 lg:px-5">
                     {/* Track */}
                     <div className="flex min-w-0 items-center gap-3">
                         <button
                             type="button"
                             onClick={openFull}
-                            className="group relative shrink-0 overflow-hidden rounded-xl shadow-[0_8px_22px_rgba(0,0,0,0.45)] transition-transform duration-150 active:scale-95"
+                            className="group relative shrink-0 overflow-hidden rounded-lg transition-transform duration-150 active:scale-95"
                             aria-label={`Abrir reproductor: ${currentSong.title}`}
                         >
-                            <Cover src={currentSong.cover_url} alt="" seed={currentSong.id} className="h-12 w-12 lg:h-14 lg:w-14" iconClassName="h-4 w-4" />
+                            <Cover src={currentSong.cover_url} alt="" seed={currentSong.id} className="h-12 w-12 lg:h-14 lg:w-14" />
                             <span className="absolute inset-0 grid place-items-center bg-black/45 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
                                 <Maximize2 className="h-4 w-4 text-white" />
                             </span>
@@ -218,14 +200,13 @@ const PlayerBar: React.FC = () => {
                                 {currentSong.title}
                             </button>
                             <p className="flex items-center gap-1.5">
-                                <span className="truncate text-xs text-white/55">{currentSong.artist_name}</span>
-                                <TitleBadge compact userId={getSongMemberCredits(currentSong)[0]?.profileId} className="!p-0.5" />
+                                <span className="truncate text-xs text-gray-400">{currentSong.artist_name}</span>
                             </p>
                         </div>
                         <button
                             type="button"
                             onClick={favorite.toggle}
-                            className={cn('icon-btn hidden h-9 w-9 lg:inline-grid', favorite.isFavorite ? 'text-pink-400' : 'text-white/50')}
+                            className={cn('icon-btn hidden h-9 w-9 lg:inline-grid', favorite.isFavorite ? 'text-pink-400' : 'text-gray-400')}
                             aria-label={favorite.isFavorite ? 'Quitar de favoritos' : 'Añadir a favoritos'}
                             aria-pressed={favorite.isFavorite}
                         >
@@ -239,35 +220,35 @@ const PlayerBar: React.FC = () => {
                             <button
                                 type="button"
                                 onClick={toggleShuffle}
-                                className={cn('icon-btn relative hidden h-9 w-9 lg:inline-grid', isShuffle ? 'text-brand-300' : 'text-white/55')}
+                                className={cn('icon-btn relative hidden h-9 w-9 lg:inline-grid', isShuffle ? 'text-white' : 'text-gray-400')}
                                 aria-label={isShuffle ? 'Desactivar aleatorio' : 'Activar aleatorio'}
                                 aria-pressed={isShuffle}
                             >
                                 <Shuffle className="h-4 w-4" />
-                                {isShuffle ? <span className="absolute bottom-0.5 h-1 w-1 rounded-full bg-brand-300" /> : null}
+                                {isShuffle ? <span className="absolute bottom-0.5 h-1 w-1 rounded-full bg-white" /> : null}
                             </button>
-                            <button type="button" onClick={() => void previous()} className="icon-btn h-10 w-10 text-white/85 hover:text-white" aria-label="Anterior">
+                            <button type="button" onClick={() => void previous()} className="icon-btn h-10 w-10 text-white" aria-label="Anterior">
                                 <SkipBack className="h-5 w-5 fill-current" />
                             </button>
                             <button
                                 type="button"
                                 onClick={() => void togglePlayPause()}
-                                className="player-play grid h-10 w-10 place-items-center rounded-full bg-gradient-to-br from-brand-300 to-brand-500 text-on-brand shadow-glow-brand transition-transform duration-150 hover:scale-105 active:scale-95"
+                                className="player-play grid h-10 w-10 place-items-center rounded-full bg-brand-500 text-on-brand transition-transform duration-150 hover:scale-105 active:scale-95"
                                 aria-label={isPlaying ? 'Pausar' : 'Reproducir'}
                             >
                                 <PlayPauseIcon playing={isPlaying} className="h-[18px] w-[18px]" />
                             </button>
-                            <button type="button" onClick={() => void next()} className="icon-btn h-10 w-10 text-white/85 hover:text-white" aria-label="Siguiente">
+                            <button type="button" onClick={() => void next()} className="icon-btn h-10 w-10 text-white" aria-label="Siguiente">
                                 <SkipForward className="h-5 w-5 fill-current" />
                             </button>
                             <button
                                 type="button"
                                 onClick={() => setRepeatMode(nextRepeatMode(repeatMode))}
-                                className={cn('icon-btn relative hidden h-9 w-9 lg:inline-grid', repeatMode !== 'off' ? 'text-brand-300' : 'text-white/55')}
+                                className={cn('icon-btn relative hidden h-9 w-9 lg:inline-grid', repeatMode !== 'off' ? 'text-white' : 'text-gray-400')}
                                 aria-label={repeatLabel(repeatMode)}
                             >
                                 {repeatMode === 'one' ? <Repeat1 className="h-4 w-4" /> : <Repeat className="h-4 w-4" />}
-                                {repeatMode !== 'off' ? <span className="absolute bottom-0.5 h-1 w-1 rounded-full bg-brand-300" /> : null}
+                                {repeatMode !== 'off' ? <span className="absolute bottom-0.5 h-1 w-1 rounded-full bg-white" /> : null}
                             </button>
                         </div>
                         <ProgressBar
@@ -285,7 +266,7 @@ const PlayerBar: React.FC = () => {
                         <button
                             type="button"
                             onClick={() => navigate(ROUTES.SONG(currentSong.id))}
-                            className="icon-btn hidden h-9 w-9 text-white/60 2xl:inline-grid"
+                            className="icon-btn hidden h-9 w-9 text-gray-400 2xl:inline-grid"
                             aria-label="Letra y comentarios"
                             title="Letra y comentarios"
                         >
@@ -295,19 +276,19 @@ const PlayerBar: React.FC = () => {
                         <button
                             type="button"
                             onClick={() => toggleQueuePanel(!isQueueOpen)}
-                            className={cn('icon-btn relative h-9 w-9', isQueueOpen ? 'text-brand-300' : 'text-white/60')}
+                            className={cn('icon-btn relative h-9 w-9', isQueueOpen ? 'text-white' : 'text-gray-400')}
                             aria-label={isQueueOpen ? 'Cerrar cola' : 'Ver cola'}
                             aria-pressed={isQueueOpen}
                             title="Cola"
                         >
                             <ListMusic className="h-[18px] w-[18px]" />
-                            {isQueueOpen ? <span className="absolute bottom-0.5 h-1 w-1 rounded-full bg-brand-300" /> : null}
+                            {isQueueOpen ? <span className="absolute bottom-0.5 h-1 w-1 rounded-full bg-white" /> : null}
                         </button>
                         <div className="hidden items-center gap-1.5 lg:flex">
                             <button
                                 type="button"
                                 onClick={() => setVolume(volume === 0 ? 0.8 : 0)}
-                                className="icon-btn h-9 w-9 text-white/60"
+                                className="icon-btn h-9 w-9 text-gray-400"
                                 aria-label={volume === 0 ? 'Activar sonido' : 'Silenciar'}
                             >
                                 <VolumeIcon className="h-[18px] w-[18px]" />
@@ -324,10 +305,10 @@ const PlayerBar: React.FC = () => {
                                 aria-label="Volumen"
                             />
                         </div>
-                        <button type="button" onClick={showParty} className="icon-btn hidden h-9 w-9 text-white/60 xl:inline-grid" aria-label="Modo fiesta" title="Modo fiesta">
+                        <button type="button" onClick={showParty} className="icon-btn hidden h-9 w-9 text-gray-400 xl:inline-grid" aria-label="Modo fiesta" title="Modo fiesta">
                             <PartyPopper className="h-[18px] w-[18px]" />
                         </button>
-                        <button type="button" onClick={openFull} className="icon-btn h-9 w-9 text-white/60" aria-label="Pantalla completa" title="Pantalla completa">
+                        <button type="button" onClick={openFull} className="icon-btn h-9 w-9 text-gray-400" aria-label="Pantalla completa" title="Pantalla completa">
                             <Maximize2 className="h-[18px] w-[18px]" />
                         </button>
                     </div>
@@ -367,7 +348,7 @@ const QueueDrawer: React.FC<{ open: boolean; onClose: () => void }> = ({ open, o
                     exit={{ opacity: 0, x: 40 }}
                     transition={{ type: 'spring', stiffness: 420, damping: 38 }}
                     aria-label="Cola de reproducción"
-                    className="fixed bottom-[calc(var(--dock-h)+var(--mini-h)+0.75rem)] right-3 top-[calc(var(--header-h)+0.25rem)] z-[75] flex w-[23rem] max-w-[calc(100vw-var(--sidebar-w)-1.5rem)] flex-col overflow-hidden rounded-[1.5rem] border border-white/10 bg-surface-600/95 shadow-[0_30px_80px_rgba(0,0,0,0.55)] backdrop-blur-2xl"
+                    className="fixed bottom-[calc(var(--dock-h)+var(--mini-h)+0.75rem)] right-3 top-[calc(var(--header-h)+0.25rem)] z-[75] flex w-[23rem] max-w-[calc(100vw-var(--sidebar-w)-1.5rem)] flex-col overflow-hidden rounded-2xl border border-white/10 bg-surface-600 backdrop-blur-2xl"
                 >
                     <div className="flex shrink-0 items-center justify-between gap-3 px-5 pb-2 pt-4">
                         <div className="min-w-0">

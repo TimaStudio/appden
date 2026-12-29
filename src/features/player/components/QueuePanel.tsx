@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { Reorder, useDragControls } from 'framer-motion'
 import { GripVertical, X } from 'lucide-react'
 import { Cover, EqualizerBars } from '@components/music/Cover'
@@ -46,7 +46,7 @@ export const QueuePanel: React.FC<QueuePanelProps> = ({
         <div>
             {nowPlaying ? (
                 <div className="mb-5">
-                    <p className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-gray-500">Sonando ahora</p>
+                    <p className="mb-2 text-[15px] font-semibold text-gray-400">Sonando ahora</p>
                     <div className="flex items-center gap-3 rounded-2xl bg-white/[0.05] p-2.5">
                         <Cover src={nowPlaying.cover_url} alt={nowPlaying.title} seed={nowPlaying.id} className="h-12 w-12 rounded-xl" />
                         <div className="min-w-0 flex-1">
@@ -58,7 +58,7 @@ export const QueuePanel: React.FC<QueuePanelProps> = ({
                 </div>
             ) : null}
 
-            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-gray-500">
+            <p className="mb-2 text-[15px] font-semibold text-gray-400">
                 A continuación {items.length > 0 ? `· ${items.length}` : ''}
             </p>
 

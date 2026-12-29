@@ -32,7 +32,7 @@ export const SocialTabs: React.FC<{ active: 'feed' | 'groups' | 'connections'; r
             active={active}
             stretch
             items={[
-                { label: 'Feed', value: 'feed', href: ROUTES.SOCIAL },
+                { label: 'Tablón', value: 'feed', href: ROUTES.SOCIAL },
                 { label: 'Grupos', value: 'groups', href: ROUTES.GROUPS, badge: groupInvitations },
                 { label: 'Amigos', value: 'connections', href: ROUTES.CONNECTIONS, badge: requests ?? friendRequests },
             ]}

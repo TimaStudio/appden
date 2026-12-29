@@ -1,6 +1,8 @@
 import React from 'react'
 import { User } from 'lucide-react'
 import { STORAGE_BUCKETS, getStorageUrl } from '@lib/firebase/client'
+import { sleeveColors } from '@components/music/sleeve'
+import { hexToRgb, luminance } from '@lib/theme/color'
 import { cn, getInitials } from '@lib/utils'
 
 interface AvatarProps {
@@ -16,21 +18,6 @@ const sizeClasses = {
     md: 'w-10 h-10 text-sm',
     lg: 'w-14 h-14 text-lg',
     xl: 'w-24 h-24 text-2xl',
-}
-
-const gradients = [
-    'from-brand-400 to-brand-700',
-    'from-violet-400 to-indigo-600',
-    'from-pink-400 to-fuchsia-600',
-    'from-amber-300 to-orange-500',
-    'from-emerald-300 to-teal-600',
-    'from-cyan-300 to-sky-600',
-]
-
-function pickGradient(name: string): string {
-    let hash = 0
-    for (let i = 0; i < name.length; i += 1) hash = (hash * 31 + name.charCodeAt(i)) | 0
-    return gradients[Math.abs(hash) % gradients.length]
 }
 
 /**
@@ -91,11 +78,11 @@ export const Avatar: React.FC<AvatarProps> = ({ src, name, size = 'md', classNam
         return (
             <div
                 className={cn(
-                    'relative flex flex-shrink-0 select-none items-center justify-center overflow-hidden rounded-full font-semibold text-white',
-                    covered ? 'border border-white/10' : ['bg-gradient-to-br', pickGradient(name)],
+                    'relative flex flex-shrink-0 select-none items-center justify-center overflow-hidden rounded-full font-bold',
                     sizeClass,
                     className
                 )}
+                style={covered ? undefined : { background: sleeveColors(name)[0], color: luminance(hexToRgb(sleeveColors(name)[0])) > 0.18 ? '#0e0e0e' : '#f6f6f2' }}
                 role="img"
                 aria-label={name}
             >
